@@ -210,7 +210,7 @@
       "<div class='navlist' id='navlist'></div>" +
       "<div id='consoleWrap'></div>" +
       "<div class='tail'><button class='collapse' id='collapseBtn' title='收起/展开侧栏'>‹</button>" +
-      "<span class='ver' id='verTxt'>v7 · SPA · 按 1-9 切页</span></div>" +
+      "<span class='ver' id='verTxt'>v7 · SPA · 按 1-9/0 切页</span></div>" +
       "</aside>" +
       "<section class='page' id='page'><div class='main' id='main'></div><div class='rail' id='rail'></div></section>" +
       "</div>";
@@ -368,7 +368,7 @@
       if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
       const md = document.querySelector(".modal");
       if (md && md.classList.contains("on")) return;
-      const n = parseInt(e.key, 10);
+      const n = e.key === "0" ? 10 : parseInt(e.key, 10);
       if (n >= 1 && n <= PAGES.length) { e.preventDefault(); go(PAGES[n - 1].id); }
     });
   });
