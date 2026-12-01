@@ -114,6 +114,113 @@
       row.innerHTML = "<span style='font-weight:700'>" + (i + 1) + " · " + x.name + "</span><span style='font-weight:800;color:#B4232A;font-variant-numeric:tabular-nums'>" + f3(x.score) + "</span>";
       c2.bd.appendChild(row);
     });
+    /* 滚动预测 · vintage 回验（P0 冻结 ensemble＋仅滚输入） */
+    const V = global.WMEG_VINTAGES;
+    if (V && V.vintages && V.vintages.length) {
+      const VM = V.meta || {};
+      const cV = U.card(main, "滚动预测 · vintage 回验", "P0 冻结集合＋仅滚输入 · 存档追加不覆盖 · 未回验不显示精度数字");
+      const mh = U.el("div");
+      mh.style.cssText = "font-size:10.5px;color:#8496A6;line-height:1.7;margin-bottom:8px";
+      mh.innerHTML = "模型代际 " + (VM.model_gen || "—") + " · checkpoint " + String(VM.checkpoint_hash || "—").slice(0, 8) +
+        " · lookback " + (VM.lookback || "—") + " 天 · horizon " + (VM.horizon || 12) + " 天 · seeds " + (VM.seeds || "—") +
+        " · 生成 " + (VM.generated_at || "—");
+      cV.bd.appendChild(mh);
+      const h13 = (v) => {
+        if (!v || !v.verify || !v.verify.per_h) return null;
+        const a = v.verify.per_h.filter((x) => x.h <= 3);
+        return a.length ? a.reduce((s, x) => s + x.rmse, 0) / a.length : null;
+      };
+      /* 选择器＋选中 vintage 回验表 */
+      const selWrap = U.el("div");
+      selWrap.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px";
+      const sel = U.el("select", "inp");
+      sel.style.cssText = "font-size:12px;padding:4px 8px";
+      V.vintages.forEach((v, i) => {
+        const o = U.el("option");
+        o.value = String(i);
+        o.textContent = "原点 " + v.origin + " · " + (v.status === "verified" ? "已回验" : "待回验");
+        sel.appendChild(o);
+      });
+      let defIdx = 0;
+      V.vintages.forEach((v, i) => { if (v.status === "verified") defIdx = i; });
+      sel.value = String(defIdx);
+      const selTable = U.el("div");
+      const renderSel = () => {
+        const v = V.vintages[Number(sel.value)] || V.vintages[0];
+        selTable.innerHTML = "";
+        if (v.status !== "verified" || !v.verify) {
+          const p = U.el("div");
+          p.style.cssText = "font-size:11.5px;color:#8496A6;padding:6px 2px;line-height:1.7";
+          p.textContent = "该 vintage（原点 " + v.origin + "）尚未回验：真实观测未到位，不显示精度数字。预测曲线见上方前向报告口径。";
+          selTable.appendChild(p);
+          return;
+        }
+        const tv = U.el("table", "t");
+        tv.innerHTML = "<thead><tr><th>步长 h</th><th>n</th><th>MAE</th><th>RMSE</th></tr></thead>";
+        const tb2 = U.el("tbody");
+        v.verify.per_h.forEach((x) => {
+          const tr = U.el("tr");
+          tr.innerHTML = "<td class='r'>" + x.h + "</td><td class='r'>" + x.n + "</td><td class='r'>" + f3(x.mae) + "</td><td class='r'>" + f3(x.rmse) + "</td>";
+          tb2.appendChild(tr);
+        });
+        const pr = U.el("tr");
+        pr.innerHTML = "<td style='font-weight:800'>pooled</td><td class='r'>" + v.verify.pooled.n + "</td><td class='r' style='font-weight:800'>" + f3(v.verify.pooled.mae) + "</td><td class='r' style='font-weight:800'>" + f3(v.verify.pooled.rmse) + "</td>";
+        tb2.appendChild(pr);
+        tv.appendChild(tb2);
+        selTable.appendChild(tv);
+        const note = U.el("div");
+        note.style.cssText = "font-size:10.5px;color:#8496A6;margin-top:4px";
+        note.textContent = "已验观测日 " + v.verify.n_obs_days + " · H1-3 RMSE " + f3(h13(v)) + " · PCC " + f3(v.verify.pooled.pcc);
+        selTable.appendChild(note);
+      };
+      sel.onchange = renderSel;
+      selWrap.appendChild(U.el("span", "", "选择 vintage："));
+      selWrap.appendChild(sel);
+      cV.bd.appendChild(selWrap);
+      cV.bd.appendChild(selTable);
+      renderSel();
+      /* 衰减曲线（全部已验 vintage 聚合） */
+      if (V.decay && V.decay.h && V.decay.h.length) {
+        const dc = U.el("div");
+        dc.style.cssText = "margin:10px 0 4px";
+        const w = 320, h = 120, padL = 34, padB = 18, padT = 8, padR = 8;
+        const mx = Math.max.apply(null, V.decay.rmse.concat(V.decay.mae, [1e-9]));
+        const X = (i) => padL + (i / Math.max(1, V.decay.h.length - 1)) * (w - padL - padR);
+        const Y = (v) => padT + (1 - v / mx) * (h - padT - padB);
+        const poly = (arr) => arr.map((v, i) => X(i).toFixed(1) + "," + Y(v).toFixed(1)).join(" ");
+        let svg = "<svg viewBox='0 0 " + w + " " + h + "' style='width:" + w + "px;height:" + h + "px;display:block'>";
+        [0, 0.5, 1].forEach((t) => {
+          const y = Y(mx * t);
+          svg += "<line x1='" + padL + "' y1='" + y.toFixed(1) + "' x2='" + (w - padR) + "' y2='" + y.toFixed(1) + "' stroke='#EFE6D8' stroke-width='1'/>";
+          svg += "<text x='" + (padL - 4) + "' y='" + (y + 3).toFixed(1) + "' text-anchor='end' font-size='8' fill='#8496A6'>" + (mx * t).toFixed(0) + "</text>";
+        });
+        V.decay.h.forEach((hh, i) => {
+          if (hh === 1 || hh === 4 || hh === 8 || hh === 12) svg += "<text x='" + X(i).toFixed(1) + "' y='" + (h - 5) + "' text-anchor='middle' font-size='8' fill='#8496A6'>" + hh + "</text>";
+        });
+        svg += "<polyline points='" + poly(V.decay.rmse) + "' fill='none' stroke='#B4232A' stroke-width='1.8'/>";
+        svg += "<polyline points='" + poly(V.decay.mae) + "' fill='none' stroke='#0E7C86' stroke-width='1.4' stroke-dasharray='3 2'/>";
+        svg += "</svg>";
+        dc.innerHTML = svg + "<div style='font-size:10px;color:#8496A6;margin-top:2px'><span style='color:#B4232A'>─</span> RMSE　<span style='color:#0E7C86'>┄</span> MAE　横轴＝步长 h（天）· 全部已验 vintage 聚合</div>";
+        cV.bd.appendChild(dc);
+      }
+      /* 全部 vintage 清单 */
+      const tl = U.el("table", "t");
+      tl.innerHTML = "<thead><tr><th style='text-align:left'>原点</th><th style='text-align:left'>发布</th><th>状态</th><th>pooled RMSE</th><th>H1-3 RMSE</th><th>已验日</th></tr></thead>";
+      const bl = U.el("tbody");
+      V.vintages.forEach((v) => {
+        const tr = U.el("tr");
+        const okv = v.status === "verified" && v.verify;
+        tr.innerHTML = "<td style='font-weight:700'>" + v.origin + "</td><td>" + md(v.issued_at) + "</td><td>" + (okv ? "已回验" : "待回验") +
+          "</td><td class='r'>" + (okv ? f3(v.verify.pooled.rmse) : "—") + "</td><td class='r'>" + (okv ? f3(h13(v)) : "—") + "</td><td class='r'>" + (okv ? v.verify.n_obs_days : "—") + "</td>";
+        bl.appendChild(tr);
+      });
+      tl.appendChild(bl);
+      cV.bd.appendChild(tl);
+      const cv = U.el("div");
+      cv.style.cssText = "font-size:10.5px;color:#8496A6;line-height:1.7;margin-top:6px";
+      cv.textContent = "滚动是使用与回验方式，不是精度增益手段；已验原点样本量小、置信区间宽，不做阳性宣称；历史锚不追溯改写。";
+      cV.bd.appendChild(cv);
+    }
     /* 口径与局限 */
     const c3 = U.card(main, "口径与局限", "报告自动随管线灌数刷新");
     const ul = U.el("ul");
