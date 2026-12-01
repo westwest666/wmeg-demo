@@ -18,6 +18,7 @@
   const RAMP_T = [[37, 99, 176], [120, 170, 220], [247, 244, 236], [240, 138, 93], [178, 34, 34]];
   const RAMP_H = [[176, 106, 40], [222, 178, 120], [247, 244, 236], [120, 190, 190], [14, 124, 134]];
   const RAMP_R = [[247, 244, 236], [199, 224, 240], [126, 176, 222], [47, 111, 181], [16, 62, 122]];
+  const RAMP_P = [[247, 244, 236], [244, 196, 140], [240, 138, 93], [200, 80, 50], [178, 34, 34]];
   function rampColor(stops, t) {
     t = Math.max(0, Math.min(0.9999, t));
     const x = t * (stops.length - 1), i = Math.floor(x), f = x - i;
@@ -618,24 +619,38 @@
 
     /* ---------- 卡内两侧：三要素同步小图（左）+ 逐城三要素表与Q1方向（右） ---------- */
     const MINI_VB = "140 60 720 1700";
-    const MXE = { t: 1, h: 1, r: 1 };
+    const MXE = { t: 1, h: 1, r: 1, pred: 1 };
     if (EXT) ["t", "h", "r"].forEach((k) => {
       let mx = 1;
       EXT[k].forEach((row) => row.forEach((v) => { if (v !== null && isFinite(v)) mx = Math.max(mx, Math.abs(v)); }));
       MXE[k] = mx;
     });
+    D.series.f.forEach((row) => row.forEach((v) => { if (v !== null && isFinite(v)) MXE.pred = Math.max(MXE.pred, v); }));
+    function mval(k, i, ci) {
+      if (k === "pred") { const r = D.series.f[i]; return r ? r[ci] : null; }
+      return extVal(k, i, ci);
+    }
     function elemColor(k, v) {
       if (v === null || !isFinite(v)) return "#F1EAE0";
+      if (k === "pred") return heatColor(Math.max(0, Math.min(1, v / MXE.pred)));
       if (k === "r") return rampColor(RAMP_R, Math.sqrt(Math.max(0, Math.min(1, v / MXE.r))));
       return rampColor(k === "t" ? RAMP_T : RAMP_H, 0.5 + 0.5 * Math.max(-1, Math.min(1, v / MXE[k])));
     }
-    const miniPolys = { t: {}, h: {}, r: {} }, miniInfo = {}, tableRows = {};
+    const miniPolys = { pred: {}, t: {}, h: {}, r: {} }, miniInfo = {}, miniRowEls = {}, tableRows = {};
+    const colorRows = [];
+    function setMetric(k) {
+      metric = k; MX = maxima();
+      colorRows.forEach((r) => r.classList.toggle("on", r.dataset.k === k));
+      Object.keys(miniRowEls).forEach((kk) => miniRowEls[kk].classList.toggle("on", kk === k));
+      render(); applyLayers();
+    }
     let riskRows = [];
     function buildPanels() {
       if (!EXT) { sideL.style.display = "none"; sideR.style.display = "none"; return; }
-      const TIT = { t: ["温度距平 T", "°C"], h: ["湿度距平 H", "g/m³"], r: ["降水量", "mm"] };
-      ["t", "h", "r"].forEach((k) => {
+      const TIT = { pred: ["疫情 · 预测", "例"], t: ["温度距平 T", "°C"], h: ["湿度距平 H", "g/m³"], r: ["降水量", "mm"] };
+      ["pred", "t", "h", "r"].forEach((k) => {
         const row = U.el("div", "minirow");
+        row.title = "点击在右侧主图放大该图层";
         const sv = document.createElementNS(NS, "svg"); sv.setAttribute("viewBox", MINI_VB);
         const gg = document.createElementNS(NS, "g"); sv.appendChild(gg);
         Object.keys(G.polys).forEach((c) => {
@@ -647,7 +662,8 @@
         });
         row.appendChild(sv);
         const info = U.el("div", "miniinfo");
-        const ramp = k === "r" ? RAMP_R : k === "t" ? RAMP_T : RAMP_H;
+        const seq = (k === "r" || k === "pred");
+        const ramp = k === "pred" ? RAMP_P : k === "r" ? RAMP_R : k === "t" ? RAMP_T : RAMP_H;
         info.innerHTML = "<div style='font-weight:800;font-size:12px;color:#7C2D12'>" + TIT[k][0] +
           " <span style='color:#8496A6;font-weight:600'>" + TIT[k][1] + "</span></div>" +
           "<div class='kv'><span>全省均值</span><span></span></div>" +
@@ -656,9 +672,11 @@
           "<div style='height:8px;border-radius:4px;background:linear-gradient(90deg," +
           ramp.map((s, i, a) => "rgb(" + s.join(",") + ") " + (i / (a.length - 1) * 100).toFixed(0) + "%").join(",") + ")'></div>" +
           "<div style='display:flex;justify-content:space-between;color:#8496A6;font-size:10px'><span>" +
-          (k === "r" ? "0" : "−" + U.fmt(MXE[k], 1)) + "</span><span>" + (k === "r" ? "" : "0") + "</span><span>" +
-          (k === "r" ? "" : "+") + U.fmt(MXE[k], 1) + "</span></div>";
+          (seq ? "0" : "−" + U.fmt(MXE[k], 1)) + "</span><span>" + (seq ? "" : "0") + "</span><span>" +
+          (seq ? "" : "+") + U.fmt(MXE[k], k === "pred" ? 0 : 1) + "</span></div>";
         row.appendChild(info); sideL.appendChild(row);
+        row.addEventListener("click", (e) => { if (e.target && e.target.tagName === "path") return; setMetric(k); });
+        miniRowEls[k] = row;
         miniInfo[k] = Array.from(info.querySelectorAll(".kv > span:last-child"));
       });
       const tc = U.el("div");
@@ -689,17 +707,18 @@
     }
     function updatePanels() {
       if (!EXT) return;
-      ["t", "h", "r"].forEach((k) => {
+      ["pred", "t", "h", "r"].forEach((k) => {
         let sum = 0, n = 0, topC = null, topV = -1e9;
         D.cities.forEach((c, ci) => {
-          const v = extVal(k, day, ci);
+          const v = mval(k, day, ci);
           const p = miniPolys[k][c]; if (p) setA(p, "fill", elemColor(k, v));
           if (v !== null && isFinite(v)) { sum += v; n++; if (v > topV) { topV = v; topC = c; } }
         });
         const a = miniInfo[k], mean = n ? sum / n : null;
-        const s1 = mean === null ? "—" : (k === "r" ? U.fmt(mean, 1) : (mean > 0 ? "+" : "") + U.fmt(mean, 1));
+        const dec = (k === "pred") ? 0 : 1;
+        const s1 = mean === null ? "—" : (k === "r" || k === "pred") ? U.fmt(mean, dec) : (mean > 0 ? "+" : "") + U.fmt(mean, dec);
         if (a[0].textContent !== s1) a[0].textContent = s1;
-        const s2 = topC ? topC + " " + (k === "r" ? U.fmt(topV, 1) : (topV > 0 ? "+" : "") + U.fmt(topV, 1)) : "—";
+        const s2 = topC ? topC + " " + ((k === "r" || k === "pred") ? U.fmt(topV, dec) : (topV > 0 ? "+" : "") + U.fmt(topV, dec)) : "—";
         if (a[1].textContent !== s2) a[1].textContent = s2;
       });
       D.cities.forEach((c, ci) => {
@@ -750,14 +769,10 @@
       });
       const rows = [];
       const addColors = (list) => list.forEach(([k, lab]) => {
-        const d = row(lab, metric === k, () => {
-          metric = k; MX = maxima();
-          rows.forEach((r) => r.classList.remove("on"));
-          d.classList.add("on");
-          render(); applyLayers();
-        });
+        const d = row(lab, metric === k, () => setMetric(k));
         d.classList.add("radio");
-        rows.push(d);
+        d.dataset.k = k;
+        rows.push(d); colorRows.push(d);
       });
       cw.appendChild(U.el("h4", "", "着色 · 疫情"));
       addColors([["pred", "预测值"], ["obs", "实测值"], ["rt", "有效再生数 Rt"]]);
@@ -771,5 +786,6 @@
     syncLabelSize();
     applyLayers();
     render();
+    setMetric(metric);
   });
 })();
