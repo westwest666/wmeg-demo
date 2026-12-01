@@ -632,7 +632,7 @@
     }
     function elemColor(k, v) {
       if (v === null || !isFinite(v)) return "#F1EAE0";
-      if (k === "pred") return heatColor(Math.max(0, Math.min(1, v / MXE.pred)));
+      if (k === "pred") return heatColor(Math.log1p(Math.max(0, v)) / Math.log1p(Math.max(1, MXE.pred)));
       if (k === "r") return rampColor(RAMP_R, Math.sqrt(Math.max(0, Math.min(1, v / MXE.r))));
       return rampColor(k === "t" ? RAMP_T : RAMP_H, 0.5 + 0.5 * Math.max(-1, Math.min(1, v / MXE[k])));
     }
@@ -670,7 +670,11 @@
           "<div class='kv'><span>最高城市</span><span></span></div>" +
           "<div style='flex:1'></div>" +
           "<div style='height:8px;border-radius:4px;background:linear-gradient(90deg," +
-          ramp.map((s, i, a) => "rgb(" + s.join(",") + ") " + (i / (a.length - 1) * 100).toFixed(0) + "%").join(",") + ")'></div>" +
+          ramp.map((s, i, a) => {
+            const t = i / (a.length - 1);
+            const pos = (k === "pred") ? (Math.expm1(t * Math.log1p(Math.max(1, MXE.pred))) / Math.max(1, MXE.pred)) : t;
+            return "rgb(" + s.join(",") + ") " + (pos * 100).toFixed(1) + "%";
+          }).join(",") + ")'></div>" +
           "<div style='display:flex;justify-content:space-between;color:#8496A6;font-size:10px'><span>" +
           (seq ? "0" : "−" + U.fmt(MXE[k], 1)) + "</span><span>" + (seq ? "" : "0") + "</span><span>" +
           (seq ? "" : "+") + U.fmt(MXE[k], k === "pred" ? 0 : 1) + "</span></div>";
