@@ -463,3 +463,13 @@ table.mtable tbody tr.on td:first-child{color:#0B5A62}
   table.mtable{font-size:10px}
   table.mtable td{padding:3px 3px}}
 @media (max-width:1024px){.mapgrid{grid-template-columns:minmax(0,1fr)}.mapside{display:none}}
+
+/* ---------- 预测报告打印 ---------- */
+@media print{
+  .top,.side,.report-toolbar .btn{display:none!important}
+  .page,.page.norail{display:block!important;height:auto!important}
+  .main{overflow:visible!important;height:auto!important}
+  .card{box-shadow:none!important;break-inside:avoid;border-color:#CCC!important}
+  body{background:#fff!important}
+  #app{height:auto!important}
+}
