@@ -443,12 +443,12 @@ table.t td.r{text-align:right;font-variant-numeric:tabular-nums}
 .card.mapcard>.bd{padding:6px 10px 6px}
 .mapgrid{display:grid;grid-template-columns:252px minmax(0,1fr) 264px;gap:12px;flex:1;min-height:0}
 .mapside{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
-.minirow{display:flex;gap:8px;align-items:stretch;background:#FFFCF7;border:1px solid var(--line);border-radius:10px;padding:6px;flex:1 1 0;min-height:0;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.minirow{display:flex;gap:8px;align-items:stretch;background:#FFFCF7;border:1px solid var(--line);border-radius:10px;padding:6px;flex:1 1 0;min-height:0;overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
 .minirow:hover{border-color:#C9BFAF}
 .minirow.on{border-color:#0E7C86;box-shadow:0 0 0 2px rgba(14,124,134,.16);background:#F3FAF9}
-.minirow svg{flex:0 0 84px;width:84px;height:100%;min-height:0;display:block}
-.miniinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--tx2)}
-.miniinfo .kv{display:flex;justify-content:space-between;gap:6px}
+.minirow svg{flex:0 0 76px;width:76px;height:100%;min-height:0;display:block}
+.miniinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:10.5px;color:var(--tx2)}
+.miniinfo .kv{display:flex;justify-content:space-between;gap:6px;padding:2px 0}
 .miniinfo .kv>span:first-child{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .miniinfo .kv>span:last-child{font-weight:800;font-variant-numeric:tabular-nums;color:var(--tx);flex:0 0 auto;overflow:visible;text-overflow:clip;white-space:nowrap}
 table.mtable{width:100%;border-collapse:collapse;font-size:11px}

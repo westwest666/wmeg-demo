@@ -664,18 +664,17 @@
         const info = U.el("div", "miniinfo");
         const seq = (k === "r" || k === "pred");
         const ramp = k === "pred" ? RAMP_P : k === "r" ? RAMP_R : k === "t" ? RAMP_T : RAMP_H;
-        info.innerHTML = "<div style='font-weight:800;font-size:12px;color:#7C2D12'>" + TIT[k][0] +
+        info.innerHTML = "<div style='font-weight:800;font-size:11.5px;color:#7C2D12'>" + TIT[k][0] +
           " <span style='color:#8496A6;font-weight:600'>" + TIT[k][1] + "</span></div>" +
           "<div class='kv'><span>全省均值</span><span></span></div>" +
           "<div class='kv'><span>最高城市</span><span></span></div>" +
-          "<div style='flex:1'></div>" +
-          "<div style='height:8px;border-radius:4px;background:linear-gradient(90deg," +
+          "<div style='height:7px;border-radius:4px;margin-top:4px;background:linear-gradient(90deg," +
           ramp.map((s, i, a) => {
             const t = i / (a.length - 1);
             const pos = (k === "pred") ? (Math.expm1(t * Math.log1p(Math.max(1, MXE.pred))) / Math.max(1, MXE.pred)) : t;
             return "rgb(" + s.join(",") + ") " + (pos * 100).toFixed(1) + "%";
           }).join(",") + ")'></div>" +
-          "<div style='display:flex;justify-content:space-between;color:#8496A6;font-size:10px'><span>" +
+          "<div style='display:flex;justify-content:space-between;color:#8496A6;font-size:9.5px;line-height:1.2'><span>" +
           (seq ? "0" : "−" + U.fmt(MXE[k], 1)) + "</span><span>" + (seq ? "" : "0") + "</span><span>" +
           (seq ? "" : "+") + U.fmt(MXE[k], k === "pred" ? 0 : 1) + "</span></div>";
         row.appendChild(info); sideL.appendChild(row);
