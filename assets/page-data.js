@@ -24,11 +24,13 @@
     lb.style.cssText = "display:flex;justify-content:space-between;font-size:10.5px;color:var(--tx3);margin-top:5px";
     lb.innerHTML = "<span>" + m.window_start + "</span><span>切分点 " + m.train_end + " / " + m.test_start + "</span><span>" + m.window_end + "</span>";
     c0.bd.appendChild(lb);
-    c0.bd.appendChild(U.el("div", "tiny", "训练 " + m.n_train + " 天 · 验证 " + m.n_val + " 天 · 测试 " + m.n_test + " 天 · 共 " + m.n_days + " 天；样本数受 window=20 / horizon=12 影响，各段尾部会少 32 天。"));
+    const c0fold = U.el("details", "fold");
+    c0fold.innerHTML = "<summary>样本与切分口径</summary><div class='fold-body'><div class='tiny'>训练 " + m.n_train + " 天 · 验证 " + m.n_val + " 天 · 测试 " + m.n_test + " 天 · 共 " + m.n_days + " 天；样本数受 window=20 / horizon=12 影响，各段尾部会少 32 天。</div></div>";
+    c0.bd.appendChild(c0fold);
 
     /* 长度扫描 */
     const c1 = U.card(main, "数据集长度扫描", "固定数据终点，改变起点 → 观察样本外误差", []);
-    const g1 = U.el("div"); g1.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:10px";
+    const g1 = U.el("div"); g1.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:12px";
     c1.bd.appendChild(g1);
     const l1 = U.el("div"); l1.style.height = "200px";
     const l2 = U.el("div"); l2.style.height = "200px";
@@ -38,13 +40,15 @@
       if (!sweep.length) { l1.innerHTML = "<div class='empty'>长度扫描尚未完成</div>"; l2.innerHTML = ""; return; }
       const xs = sweep.map((s) => s.years);
       new CH.LineChart(l1, { dates: sweep.map((s) => String(s.years)), minimal: false, showX: true, xFormat: (d) => d + " 年",
-        xTickN: Math.max(2, sweep.length - 1), padding: [10, 44, 24, 42], yFormat: (v) => U.pct(v, 0),
+        xTickN: 1, padding: [10, 44, 24, 42], yFormat: (v) => U.pct(v, 0),
         series: [{ label: "nRMSE", color: "#0E7C86", width: 2, data: sweep.map((s) => s.nrmse) }] });
       new CH.LineChart(l2, { dates: sweep.map((s) => String(s.years)), minimal: false, showX: true, xFormat: (d) => d + " 年",
-        xTickN: Math.max(2, sweep.length - 1), padding: [10, 44, 24, 42], yFormat: (v) => U.fmt(v, 3),
+        xTickN: 1, padding: [10, 44, 24, 42], yFormat: (v) => U.fmt(v, 3),
         series: [{ label: "R²", color: "#2F7FC1", width: 2, data: sweep.map((s) => s.r2) }] });
     }, 30);
-    c1.bd.appendChild(U.el("div", "tiny", "左：nRMSE（越低越好）；右：R²（越高越好）。横轴为训练+验证+测试的总跨度。"));
+    const c1fold = U.el("details", "fold");
+    c1fold.innerHTML = "<summary>读图说明</summary><div class='fold-body'><div class='tiny'>左：nRMSE（越低越好）；右：R²（越高越好）。横轴为训练+验证+测试的总跨度。</div></div>";
+    c1.bd.appendChild(c1fold);
 
     /* 区间一览 */
     const c2 = U.card(main, "全部已训练区间", "点击行切换轮次（需该轮已随站点打包）", []);
@@ -96,7 +100,8 @@
       "但 2023 年起监测口径变化使病例数量级整体抬升，跨区间比较必须看 nRMSE / R²，不能直接比 RMSE。"));
     if (ctx.console) {
       const cw = ctx.console;
-      cw.appendChild(U.el("h4", "", "数据集区间"));
+      const retrain = U.el("details", "fold side-fold");
+      retrain.innerHTML = "<summary>按此区间重训</summary>";
       const box = U.el("div", "console");
       box.innerHTML =
         "<div class='cr'><label>起</label><input type='date' id='cStart' value='2015-01-01'></div>" +
@@ -105,7 +110,7 @@
         "<div class='hint' id='cHint'>共 4018 天 · 训练→2022-09-13 · 测试→2025-12-31</div>" +
         "<button class='btn primary block' id='cRun' style='margin-top:7px'>按此区间训练</button>" +
         "<div class='hint' id='cMsg' style='margin-top:5px'></div>";
-      cw.appendChild(box);
+      retrain.appendChild(box); cw.appendChild(retrain);
       const cS = box.querySelector("#cStart"), cE = box.querySelector("#cEnd"),
         cH = box.querySelector("#cHint"), cB = box.querySelector("#cRun"), cM = box.querySelector("#cMsg");
       function est() {

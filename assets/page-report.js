@@ -61,48 +61,47 @@
       return;
     }
     const M = R.meta;
-    /* 工具条 */
-    const tb = U.el("div", "card pad report-toolbar");
-    tb.style.cssText = "display:flex;flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap";
-    tb.innerHTML = "<div style='flex:1;min-width:220px'><div style='font-weight:800;font-size:15px;color:#0B5A62'>预测报告 · 未来 " + M.horizon + " 天</div>" +
-      "<div style='font-size:11px;color:#9A9288;margin-top:3px'>数据截止 " + M.data_end + " · 原点 " + M.origin_date + " · 生成 " + M.generated_at + " · " + M.model_tag + "（γ=" + M.gamma + "）</div></div>";
-    const bPrint = U.el("button", "btn", "打印 / 存 PDF");
+    /* 工具条（并入统一卡片解剖：标题 + 副标题一行 + 右侧操作） */
+    const cT = U.card(main, "预测报告 · 未来 " + M.horizon + " 天",
+      "数据截止 " + M.data_end + " · 原点 " + M.origin_date + " · 生成 " + M.generated_at + " · " + M.model_tag + "（γ=" + M.gamma + "）");
+    const bPrint = U.el("button", "btn sm", "打印 / 存 PDF");
     bPrint.onclick = () => window.print();
-    const bMd = U.el("button", "btn", "下载 Markdown");
+    const bMd = U.el("button", "btn sm", "下载 Markdown");
     bMd.onclick = () => U.download("预测报告_" + M.data_end + ".md", toMarkdown(R), "text/markdown;charset=utf-8");
-    tb.appendChild(bPrint); tb.appendChild(bMd);
-    main.appendChild(tb);
+    cT.tools.appendChild(bPrint); cT.tools.appendChild(bMd);
     /* 全省概览 */
-    const c0 = U.card(main, "全省概览 · 前向预测", "未来气象为气候态回填 · 迁徙先验为静态均值份额 · 无标签外推");
-    const st = U.el("div");
-    st.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px";
+    const c0 = U.card(main, "全省概览 · 前向预测", "未来气象为气候态回填，迁徙先验为静态均值份额，无标签外推");
+    const st = U.el("div", "kpis");
     [["未来 7 天合计", f1(R.province.sum7), "例"], ["未来 12 天合计", f1(R.province.sum12), "例"],
       ["未来7天 vs 最近7天实测", pct(R.province.wow_pct), ""]].forEach((s) => {
-      const b = U.el("div");
-      b.style.cssText = "flex:1;min-width:150px;background:#FFFFFF;border:1px solid var(--line);border-radius:10px;padding:8px 10px";
-      b.innerHTML = "<div style='font-size:10.5px;color:#9A9288'>" + s[0] + "</div><div style='font-size:22px;font-weight:700;color:#201D1A;font-variant-numeric:tabular-nums'>" + s[1] + "<span style='font-size:11px;color:#9A9288;font-weight:600'> " + s[2] + "</span></div>";
+      const b = U.el("div", "kpi");
+      b.innerHTML = "<span class='t'>" + s[0] + "</span><div class='v num'>" + s[1] + (s[2] ? "<span class='u'>" + s[2] + "</span>" : "") + "</div>";
       st.appendChild(b);
     });
     c0.bd.appendChild(st);
     const pv = U.el("div");
-    pv.style.cssText = "display:flex;align-items:center;gap:12px;flex-wrap:wrap";
+    pv.style.cssText = "display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px";
     pv.innerHTML = "<div>" + spark(R.province.daily.map((x) => x.p), 260, 56, "#C2410C") + "</div>" +
-      "<div style='font-size:10.5px;color:#9A9288;line-height:1.6'>" + md(R.province.daily[0].d) + " → " + md(R.province.daily[R.province.daily.length - 1].d) + "<br>圆点为预测峰值日</div>" +
-      "<div style='flex:1;min-width:180px;font-size:10.5px;color:#9A9288;line-height:1.6'>测试段内部精度（供复核）：RMSE " + f3(M.kpi.rmse) + " · PCC " + f3(M.kpi.pcc) + " · MAE " + f3(M.kpi.mae) + "<br>窗口 " + M.window + " 天 · seeds " + M.seeds + " · 轮次 " + (M.round_id || "—") + "</div>";
+      "<div style='font-size:10.5px;color:#9A9288;line-height:1.6'>" + md(R.province.daily[0].d) + " → " + md(R.province.daily[R.province.daily.length - 1].d) + "<br>圆点为预测峰值日</div>";
     c0.bd.appendChild(pv);
+    const pfold = U.el("details", "fold");
+    pfold.innerHTML = "<summary>内部精度与配置（供复核）</summary><div class='fold-body'><div class='tiny'>测试段内部精度：RMSE " + f3(M.kpi.rmse) + " · PCC " + f3(M.kpi.pcc) + " · MAE " + f3(M.kpi.mae) + "<br>窗口 " + M.window + " 天 · seeds " + M.seeds + " · 轮次 " + (M.round_id || "—") + "</div></div>";
+    c0.bd.appendChild(pfold);
     /* 分城市表 */
-    const c1 = U.card(main, "分城市 · 未来 12 天", "按未来12天合计降序 · 环比＝未来7天 vs 最近7天实测");
-    const t = U.el("table", "t");
-    t.innerHTML = "<thead><tr><th style='text-align:left'>城市</th><th>最近7天实测</th><th>未来7天</th><th>未来12天</th><th>环比</th><th style='text-align:left'>12天趋势</th><th>峰值日</th></tr></thead>";
+    const c1 = U.card(main, "分城市 · 未来 12 天", "按 12 天合计降序；环比＝未来 7 天 vs 最近 7 天实测");
+    const t = U.el("table", "t compact");
+    t.innerHTML = "<colgroup><col style='width:20%'><col style='width:12%'><col style='width:12%'><col style='width:15%'><col style='width:13%'><col style='width:16%'><col style='width:12%'></colgroup>" +
+      "<thead><tr><th style='text-align:left'>城市</th><th>近7天</th><th>7天</th><th>12天</th><th>环比</th><th style='text-align:left'>趋势</th><th>峰值日</th></tr></thead>";
     const bd = U.el("tbody");
     R.cities.slice().sort((a, b) => b.sum12 - a.sum12).forEach((c) => {
       let pk = c.daily[0]; c.daily.forEach((x) => { if (x.p > pk.p) pk = x; });
       const tr = U.el("tr");
       const g = c.growth_pct;
       const gc = g > 20 ? "#B4232A" : g > 0 ? "#B45309" : "#0E7C86";
-      tr.innerHTML = "<td style='font-weight:700'>" + c.name + "</td><td class='r'>" + f1(c.last7_obs) + "</td><td class='r'>" + f1(c.sum7) +
-        "</td><td class='r' style='font-weight:800'>" + f1(c.sum12) + "</td><td class='r' style='color:" + gc + ";font-weight:700'>" + pct(g) +
-        "</td><td>" + spark(c.daily.map((x) => x.p), 110, 26, "#C2410C") + "</td><td class='r'>" + md(pk.d) + "</td>";
+      const vLast = f1(c.last7_obs), v7 = f1(c.sum7), v12 = f1(c.sum12), vg = pct(g), vpk = md(pk.d);
+      tr.innerHTML = "<td style='font-weight:700'>" + c.name + "</td><td class='r' title='" + vLast + "'>" + vLast + "</td><td class='r' title='" + v7 + "'>" + v7 +
+        "</td><td class='r' style='font-weight:800' title='" + v12 + "'>" + v12 + "</td><td class='r' style='color:" + gc + ";font-weight:700' title='" + vg + "'>" + vg +
+        "</td><td>" + spark(c.daily.map((x) => x.p), 72, 26, "#C2410C") + "</td><td class='r'>" + vpk + "</td>";
       bd.appendChild(tr);
     });
     t.appendChild(bd); c1.bd.appendChild(t);
@@ -110,7 +109,7 @@
     const c2 = U.card(main, "下一城起升风险 TOP3", (R.next_city && R.next_city[0] && R.next_city[0].note) ? R.next_city[0].note : "排序分数仅供空间风险参考");
     (R.next_city || []).forEach((x, i) => {
       const row = U.el("div", "kv");
-      row.style.cssText = "display:flex;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px solid #F3EBDF;font-size:12px";
+      row.style.cssText = "display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid #F3EBDF;font-size:12px";
       row.innerHTML = "<span style='font-weight:700'>" + (i + 1) + " · " + x.name + "</span><span style='font-weight:800;color:#B4232A;font-variant-numeric:tabular-nums'>" + f3(x.score) + "</span>";
       c2.bd.appendChild(row);
     });
@@ -221,13 +220,16 @@
       cv.textContent = "滚动是使用与回验方式，不是精度增益手段；已验原点样本量小、置信区间宽，不做阳性宣称；历史锚不追溯改写。";
       cV.bd.appendChild(cv);
     }
-    /* 口径与局限 */
-    const c3 = U.card(main, "口径与局限", "报告自动随管线灌数刷新");
+    /* 口径与局限（折叠披露） */
+    const c3 = U.card(main, "口径与局限", "报告随管线灌数自动刷新");
+    const c3fold = U.el("details", "fold");
     const ul = U.el("ul");
     ul.style.cssText = "margin:0;padding-left:18px;font-size:11.5px;color:#5B6B7B;line-height:1.8";
     (R.caveats || []).concat(["前向外推无真实标签可验，仅供趋势参考，不构成临床或行政决策依据。"]).forEach((s) => {
       const li = U.el("li"); li.textContent = s; ul.appendChild(li);
     });
-    c3.bd.appendChild(ul);
+    c3fold.innerHTML = "<summary>展开全部口径与局限</summary>";
+    c3fold.appendChild(ul);
+    c3.bd.appendChild(c3fold);
   };
 })(window);

@@ -59,7 +59,7 @@
     function setA(node, k, v) { const s = String(v); if (node.getAttribute(k) !== s) node.setAttribute(k, s); }
 
     /* ---------- 地图 ---------- */
-    const card = U.card(main, "山西省 11 地级市 · 时空传播", "色阶随「着色」切换 · 时间轴逐日回放 · 悬停城市查看详情", []);
+    const card = U.card(main, "山西省 11 地级市 · 时空传播", "色阶随着色切换，时间轴逐日回放，悬停城市查看详情", []);
     card.tools.appendChild((function () {
       const b = U.el("button", "ico", "▶");
       b.title = "播放 / 暂停（空格键同效，时间轴上也有播放键）";
@@ -647,6 +647,9 @@
     let riskRows = [];
     function buildPanels() {
       if (!EXT) { sideL.style.display = "none"; sideR.style.display = "none"; return; }
+      const drawerR = U.el("details", "map-drawer");
+      drawerR.innerHTML = "<summary>三要素 · 风险 TOP3</summary>";
+      sideR.appendChild(drawerR);
       const TIT = { pred: ["疫情 · 预测", "例"], t: ["温度距平 T", "°C"], h: ["湿度距平 H", "g/m³"], r: ["降水量", "mm"] };
       ["pred", "t", "h", "r"].forEach((k) => {
         const row = U.el("div", "minirow");
@@ -699,14 +702,19 @@
       const hint = U.el("div");
       hint.style.cssText = "font-size:10.5px;color:#9A9288;margin-top:6px;line-height:1.5";
       hint.textContent = "点击行选中城市；T/H 为对同期气候态距平，雨为当日实况。";
-      tc.appendChild(hint); sideR.appendChild(tc);
+      tc.appendChild(hint); drawerR.appendChild(tc);
       const rc = U.el("div");
       rc.style.cssText = "background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px";
       rc.innerHTML = "<div style='font-weight:800;font-size:12px;color:#201D1A;margin-bottom:6px'>当日起升风险 TOP3</div>" +
         [0, 1, 2].map(() => "<div class='kv'><span></span><span></span></div>").join("") +
         "<div style='font-size:10.5px;color:#9A9288;margin-top:6px;line-height:1.5'>融合分=z(近7日强度/季阈值)+0.25·z(源加权迁徙份额)；仅作空间风险参考。</div>";
-      sideR.appendChild(rc);
+      drawerR.appendChild(rc);
       riskRows = Array.from(rc.querySelectorAll(".kv")).map((d) => [d.querySelector("span:first-child"), d.querySelector("span:last-child")]);
+      drawerR.setAttribute("open", "");
+      const mqNarrow = window.matchMedia("(max-width:1024px)");
+      const syncDrawer = () => { if (mqNarrow.matches) drawerR.removeAttribute("open"); else drawerR.setAttribute("open", ""); };
+      if (mqNarrow.addEventListener) mqNarrow.addEventListener("change", syncDrawer);
+      syncDrawer();
     }
     function updatePanels() {
       if (!EXT) return;
@@ -749,17 +757,26 @@
       });
     }
 
-    /* ---------- 左控制台 ---------- */
+    /* ---------- 左控制台（图层 / 着色 折叠分组） ---------- */
     if (ctx.console) {
       const cw = ctx.console;
-      const row = (label, on, fn) => {
+      const mkFold = (label, open) => {
+        const d = U.el("details", "fold side-fold");
+        if (open) d.setAttribute("open", "");
+        d.innerHTML = "<summary>" + label + "</summary>";
+        const body = U.el("div", "fold-body");
+        d.appendChild(body); cw.appendChild(d);
+        return body;
+      };
+      const layerBody = mkFold("图层开关", true);
+      const colorBody = mkFold("着色指标", false);
+      const row = (label, on, fn, host) => {
         const d = U.el("div", "row ctl" + (on ? " on" : ""));
         d.innerHTML = "<span class='tick'></span>" + label;
         d.onclick = fn;
-        cw.appendChild(d);
+        host.appendChild(d);
         return d;
       };
-      cw.appendChild(U.el("h4", "", "图层"));
       const ly = [
         ["接壤边", () => showAdj, (v) => showAdj = v],
         ["迁徙流", () => showFlow, (v) => showFlow = v],
@@ -768,21 +785,22 @@
         ["气象标注", () => showMet, (v) => showMet = v],
       ];
       ly.forEach(([lab, get, set]) => {
-        row(lab, get(), (e) => { set(!get()); e.currentTarget.classList.toggle("on", get()); render(); applyLayers(); });
+        row(lab, get(), (e) => { set(!get()); e.currentTarget.classList.toggle("on", get()); render(); applyLayers(); }, layerBody);
       });
       const rows = [];
-      const addColors = (list) => list.forEach(([k, lab]) => {
-        const d = row(lab, metric === k, () => setMetric(k));
+      const addColors = (list, host) => list.forEach(([k, lab]) => {
+        const d = row(lab, metric === k, () => setMetric(k), host);
         d.classList.add("radio");
         d.dataset.k = k;
         rows.push(d); colorRows.push(d);
       });
-      cw.appendChild(U.el("h4", "", "着色 · 疫情"));
-      addColors([["pred", "预测值"], ["obs", "实测值"], ["rt", "有效再生数 Rt"]]);
-      cw.appendChild(U.el("h4", "", "着色 · 气象 Q1"));
-      addColors([["t", "温度距平 T"], ["h", "湿度距平 H"], ["r", "降水量"]]);
-      cw.appendChild(U.el("h4", "", "着色 · 迁徙与风险"));
-      addColors([["p", "迁徙输入压力"], ["risk", "起升风险"]]);
+      const subHead = (txt) => colorBody.appendChild(U.el("h4", "", txt));
+      subHead("疫情");
+      addColors([["pred", "预测值"], ["obs", "实测值"], ["rt", "有效再生数 Rt"]], colorBody);
+      subHead("气象 Q1");
+      addColors([["t", "温度距平 T"], ["h", "湿度距平 H"], ["r", "降水量"]], colorBody);
+      subHead("迁徙与风险");
+      addColors([["p", "迁徙输入压力"], ["risk", "起升风险"]], colorBody);
     }
     buildRail();
     buildPanels();

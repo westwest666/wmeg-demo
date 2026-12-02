@@ -28,10 +28,12 @@
         colorScale: ["#FFF7F0", "#FCE3C8", "#F6C08E", "#EE9455", "#D9692B", "#A8431C"], title: "覆盖" });
     }, 30);
     const cov = (mi.coverage || 0) * 100;
-    c1.bd.appendChild(U.el("div", "tiny",
+    const c1fold = U.el("details", "fold");
+    c1fold.innerHTML = "<summary>覆盖口径明细</summary><div class='fold-body'><div class='tiny'>" +
       "2020-01-10 → 2025-12-31 共 " + mi.span_days + " 天，有数据 <b>" + mi.covered_days + "</b> 天（<b>" +
       cov.toFixed(1) + "%</b>）；空白月份为百度「城市迁徙」未公开的时段（通常只有春运前后与部分节假日）。" +
-      "每日平均 " + ((mi.pair_per_day || {}).median || 0) + " 条城市对。"));
+      "每日平均 " + ((mi.pair_per_day || {}).median || 0) + " 条城市对。</div></div>";
+    c1.bd.appendChild(c1fold);
 
     const c2 = U.card(main, "迁徙强度 与 全省 ILI", "左轴：日均流动份额（%）；右轴：全省日发病", []);
     const g2 = U.el("div"); g2.style.height = "240px";
@@ -48,7 +50,9 @@
         ],
         y2: true, yFormat: (v2) => U.fmt(v2, 1), y2Format: (v2) => U.fmt(v2, 0), y2color: "#1F2A36" });
     }, 40);
-    c2.bd.appendChild(U.el("div", "tiny", "迁徙强度 = 各城 in/out 前 10 对端份额之和的均值；缺口为数据未公开时段。"));
+    const c2fold = U.el("details", "fold");
+    c2fold.innerHTML = "<summary>指标口径</summary><div class='fold-body'><div class='tiny'>迁徙强度 = 各城 in/out 前 10 对端份额之和的均值；缺口为数据未公开时段。</div></div>";
+    c2.bd.appendChild(c2fold);
 
     const c3 = U.card(main, "城际流动结构", "双向平均份额（2020-2025 均值）", []);
     const w3 = U.el("div"); w3.style.height = "240px";
@@ -96,7 +100,9 @@
       html += "</tbody></table>";
       tb.innerHTML = html;
       b4.appendChild(tb);
-      b4.appendChild(U.el("div", "tiny", "ΔnRMSE 相对第一行（接壤对称邻接基线）；负值表示误差下降。"));
+      const c4fold = U.el("details", "fold");
+      c4fold.innerHTML = "<summary>指标口径</summary><div class='fold-body'><div class='tiny'>ΔnRMSE 相对第一行（接壤对称邻接基线）；负值表示误差下降。</div></div>";
+      b4.appendChild(c4fold);
     }
 
     /* 右栏 */
@@ -109,16 +115,20 @@
       "<div class='kv'><span>作为静态图先验</span><span>可用</span></div>" +
       "<div class='kv'><span>作为逐日输入</span><span>不可用（缺口 43%）</span></div>" +
       "<div class='kv'><span>跨年可比性</span><span>2020 疫情期异常</span></div>"));
-    r2.bd.appendChild(U.el("div", "tiny",
-      "做法：只用「城市对份额的结构」构建图先验（top-4 邻接 / 对称份额权重），" +
-      "避开了逐日缺口问题；逐日迁徙通道因缺口过大与疫情期异常，不纳入主模型。"));
+    const r2fold = U.el("details", "fold");
+    r2fold.innerHTML = "<summary>做法说明</summary><div class='fold-body'><div class='tiny'>" +
+      "只用「城市对份额的结构」构建图先验（top-4 邻接 / 对称份额权重），" +
+      "避开了逐日缺口问题；逐日迁徙通道因缺口过大与疫情期异常，不纳入主模型。</div></div>";
+    r2.bd.appendChild(r2fold);
     const r3 = U.card(rail, "关于高德", "");
-    r3.bd.appendChild(U.el("div", "tiny",
+    const r3fold = U.el("details", "fold");
+    r3fold.innerHTML = "<summary>补齐逐日通道的步骤</summary><div class='fold-body'><div class='tiny'>" +
       "高德（Amap）城市迁徙同样按日发布，覆盖更连续。若要补齐逐日通道，需要：<br>" +
       "① 抓取或申请 2020-2025 逐日城市 OD 数据；<br>" +
       "② 转成与本项目一致的 <code>date,city,direction,other_city,value_pct</code> 表；<br>" +
       "③ 用 <code>pipeline\\build_migration_prior.py</code> 重建先验，并在 <code>run_range.py --mig-graph</code> 切换。" +
-      "接口已预留，不需要改模型代码。"));
+      "接口已预留，不需要改模型代码。</div></div>";
+    r3.bd.appendChild(r3fold);
     const r4 = U.card(rail, "外部参照声明", "");
     r4.bd.appendChild(U.el("div", "note info",
       "页面上的迁徙箭头与 TOP 流向仅作<b>外部参照</b>；主模型默认图结构为行政区接壤对称邻接，" +

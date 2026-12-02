@@ -19,31 +19,28 @@
         height: Math.max(220, rows.length * 22 + 30), labelW: 44, labelH: 16, title: "相对 RMSE" });
     }, 30);
 
-    /* ---------- 三头对照 ---------- */
+    /* ---------- 三头对照（池化 / 省级 分组一张表） ---------- */
     const hd = (mt.heads || {});
     if (hd.city && hd.province) {
-      const c0 = U.card(main, "输出头与基线对照", "测试段 · 同口径", []);
-      const gw = U.el("div");
-      gw.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:14px";
-      c0.bd.appendChild(gw);
-      const mkTable = (scope, title) => {
-        const box = U.el("div");
-        const h = hd[scope] || {};
-        const rows = [];
-        [["fused", "WMEG-Net（输出）"], ["mech", "机理分支（辅助，不进输出）"], ["base", "持续性基线"]].forEach(([k, lab]) => {
-          rows.push("<tr><td><b>" + lab + "</b></td><td>" + U.fmt((h[k] || {}).nrmse, 3) +
-            "</td><td>" + U.fmt((h[k] || {}).pcc, 3) + "</td><td>" + U.fmt((h[k] || {}).r2, 3) + "</td></tr>");
-        });
-        box.innerHTML = "<div class='tiny' style='margin-bottom:3px'>" + title + "</div>" +
-          "<table class='t compact'><thead><tr><th style='width:42%'>头</th><th>nRMSE</th><th>PCC</th><th>R²</th></tr></thead><tbody>" +
-          rows.join("") + "</tbody></table>";
-        return box;
-      };
-      gw.appendChild(mkTable("city", "池化（11 城 × 日）"));
-      gw.appendChild(mkTable("province", "省级（11 城逐日求和）"));
-      c0.bd.appendChild(U.el("div", "tiny",
+      const c0 = U.card(main, "输出头与基线对照", "测试段 · 同口径");
+      const hc = hd.city || {}, hp = hd.province || {};
+      const headRows = [["fused", "WMEG-Net"], ["mech", "机理分支"], ["base", "持续性基线"]];
+      let html = "<table class='t compact'><thead><tr><th rowspan='2'>头</th>" +
+        "<th colspan='3'>池化（11 城 × 日）</th><th colspan='3'>省级（逐日求和）</th></tr>" +
+        "<tr><th>nRMSE</th><th>PCC</th><th>R²</th><th>nRMSE</th><th>PCC</th><th>R²</th></tr></thead><tbody>";
+      headRows.forEach(([k, lab]) => {
+        const a = hc[k] || {}, b = hp[k] || {};
+        html += "<tr><td><b>" + lab + "</b></td>" +
+          "<td>" + U.fmt(a.nrmse, 3) + "</td><td>" + U.fmt(a.pcc, 3) + "</td><td>" + U.fmt(a.r2, 3) + "</td>" +
+          "<td>" + U.fmt(b.nrmse, 3) + "</td><td>" + U.fmt(b.pcc, 3) + "</td><td>" + U.fmt(b.r2, 3) + "</td></tr>";
+      });
+      html += "</tbody></table>";
+      c0.bd.innerHTML = html;
+      const c0fold = U.el("details", "fold");
+      c0fold.innerHTML = "<summary>机理分支说明</summary><div class='fold-body'><div class='tiny'>" +
         "机理分支（SIRS 结构）以 λ_aux≈9% 的权重参与训练，给编码器提供传播结构约束（β、接触矩阵、Rt 形状），" +
-        "但其输出量级比实测小一个数量级且不进入最终预测；图表里默认不叠加它，需要时可在城市页/总览页打开（走右轴）。"));
+        "但其输出量级比实测小一个数量级且不进入最终预测；图表里默认不叠加它，需要时可在城市页/总览页打开（走右轴）。</div></div>";
+      c0.bd.appendChild(c0fold);
     }
 
     const c2 = U.card(main, "观测 vs 预测（测试段逐城逐日）", "", []);
@@ -103,10 +100,10 @@
     h1 += "</tbody></table>";
     t1.innerHTML = h1;
     if (bs.skill !== undefined && bs.skill !== null) {
-      const nd = U.el("div", "tiny", "同口径持续性基线 = h=1..12 的 y(t−h) 等权平均，与模型逐日曲线的聚合方式一致。" +
-        "相对基线误差下降：全市 <b>" + U.pct(bs.skill, 1) + "</b> · 省级 <b>" + U.pct((bs.province || {}).skill, 1) + "</b>");
-      nd.style.marginTop = "6px";
-      t1.appendChild(nd);
+      const ndfold = U.el("details", "fold");
+      ndfold.innerHTML = "<summary>基线口径</summary><div class='fold-body'><div class='tiny'>同口径持续性基线 = h=1..12 的 y(t−h) 等权平均，与模型逐日曲线的聚合方式一致。" +
+        "相对基线误差下降：全市 <b>" + U.pct(bs.skill, 1) + "</b> · 省级 <b>" + U.pct((bs.province || {}).skill, 1) + "</b></div></div>";
+      t1.appendChild(ndfold);
     }
     r1.bd.appendChild(t1);
 

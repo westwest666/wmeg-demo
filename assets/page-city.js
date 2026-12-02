@@ -34,6 +34,15 @@
     let seriesOn = { y: true, f: true, m: (ctx.params && ctx.params.get("mech") === "1") };
     // 机理分支默认关闭（量级小、会干扰读数），开启后走右轴
     let chart = null;
+    let citySel = null;
+    function selectCity(c) {
+      city = c; ctx.STORE.city = c;
+      if (citySel) citySel.value = c;
+      c1.hd.querySelector("h3").textContent = c + "市 · 拟合与预测";
+      chart.setData(D.dates, buildSeries());
+      if (slider) slider.setData([{ data: yArr(), color: "#1F2A36" }, { data: fArr(), color: "#E8590C" }]);
+      renderRail();
+    }
 
     const ci = () => D.cities.indexOf(city);
     const yArr = () => D.series.y.map((r) => r[ci()]);
@@ -69,6 +78,11 @@
     c1.card.style.flex = "1";
     // 卡片最小高度必须 ≥ 头部+图例+工具条(约 90px) + 图表最小高度，否则底部工具条会被 overflow 裁掉
     c1.card.style.minHeight = "380px";
+    citySel = U.el("select", "city-select");
+    D.cities.forEach((c) => { const o = document.createElement("option"); o.value = c; o.textContent = c; citySel.appendChild(o); });
+    citySel.value = city;
+    citySel.onchange = () => selectCity(citySel.value);
+    c1.tools.appendChild(citySel);
     const legendBox = U.el("div", "", CH.legend([
       { label: "实测", color: "#1F2A36", dot: true }, { label: "WMEG 预测", color: "#E8590C", ring: true },
       { label: "训练/验证/测试", color: "#EDF3F7" }]));
@@ -129,13 +143,9 @@
     right.appendChild(U.el("span", "dlab", "起")); right.appendChild(din);
     right.appendChild(U.el("span", "dlab", "止")); right.appendChild(din2);
     right.appendChild(applyBtn);
-    const rangeTxt = U.el("span", "rtxt", "");
-    right.appendChild(rangeTxt);
 
     function syncRangeLabel() {
       din.value = D.dates[view.a] || ""; din2.value = D.dates[view.b] || "";
-      rangeTxt.innerHTML = "<b>" + (D.dates[view.a] || "") + "</b> → <b>" + (D.dates[view.b] || "") +
-        "</b> · " + (view.b - view.a + 1) + " 天";
       if (slider) slider.setRange(view.a, view.b);
     }
     applyBtn.onclick = () => {
@@ -293,28 +303,9 @@
     }
 
 
-    /* ---------- 左控制台 ---------- */
+    /* ---------- 左控制台（仅曲线开关；城市选择已移至卡头下拉） ---------- */
     if (ctx.console) {
       const cw = ctx.console;
-      cw.appendChild(U.el("h4", "", "城市 CITIES"));
-      const list = U.el("div", "list");
-      list.style.padding = "0 8px";
-      D.cities.forEach((c) => {
-        const row = U.el("div", "item" + (c === city ? " on" : ""));
-        row.innerHTML = "<span class='nm'>" + c + "</span>";
-        row.onclick = () => {
-          city = c; ctx.STORE.city = c;
-          Array.from(list.children).forEach((z) => z.classList.remove("on"));
-          row.classList.add("on");
-          window.WMEG.setParam("city", c);
-          c1.hd.querySelector("h3").textContent = c + "市 · 拟合与预测";
-          chart.setData(D.dates, buildSeries());
-          if (slider) slider.setData([{ data: yArr(), color: "#1F2A36" }, { data: fArr(), color: "#E8590C" }]);
-          renderRail();
-        };
-        list.appendChild(row);
-      });
-      cw.appendChild(list);
       cw.appendChild(U.el("h4", "", "曲线 CURVE"));
       [["y", "实测"], ["f", "WMEG 预测"], ["m", "机理分支"]].forEach(([k, lab]) => {
         const row = U.el("div", "row");

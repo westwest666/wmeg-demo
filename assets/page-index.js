@@ -11,29 +11,25 @@
     const testIdx = [];
     D.split.forEach((s, i) => { if (s === 2) testIdx.push(i); });
 
-    /* ---------- KPI ---------- */
+    /* ---------- 头部结论指标（≤5；R0/Rt 仅在右栏出现，不在顶部重复占位） ---------- */
     const kpis = [
-      { t: "全省日均发病（测试段）", v: U.fmt(prov.mean_true, 1), u: "例/日", d: "预测 " + U.fmt(prov.mean_pred, 1), cls: "obs" },
+      { t: "日均发病(测试)", v: U.fmt(prov.mean_true, 1), u: "例/日", d: "预测 " + U.fmt(prov.mean_pred, 1), cls: "obs" },
       { t: "省级 nRMSE", v: U.pct(prov.nrmse, 1), d: "RMSE " + U.fmt(prov.rmse, 1) + " 例", cls: "pred" },
-      { t: "省级 PCC / R²", v: U.fmt(prov.pcc, 3), d: "R² " + U.fmt(prov.r2, 3), cls: "pred" },
-      { t: "基本再生数 R0", v: U.fmt(D.r0.prov, 2), d: "各流行季 Rt 峰值的中位数", cls: "r0" },
-      { t: "当前有效再生数 Rt", v: U.fmt(D.r0.rt_now, 2), d: "全省 7 日平滑", cls: "rt" },
+      { t: "省级 PCC/R²", v: U.fmt(prov.pcc, 3), d: "R² " + U.fmt(prov.r2, 3), cls: "pred" },
       (function () {
         const b = (mt.baseline || {});
         const sk = b.skill, skp = (b.province || {}).skill;
-        return { t: "相对持续性基线", v: (sk === null || sk === undefined) ? "—" : (sk > 0 ? "+" : "") + (sk * 100).toFixed(1) + "%",
+        return { t: "相对基线", v: (sk === null || sk === undefined) ? "—" : (sk > 0 ? "+" : "") + (sk * 100).toFixed(1) + "%",
           d: "省级 " + ((skp === null || skp === undefined) ? "—" : (skp > 0 ? "+" : "") + (skp * 100).toFixed(1) + "%") + " · 同口径多步",
           cls: (sk > 0 ? "ok" : "warn") };
       })(),
-      { t: "数据集区间", v: meta.n_days, u: "天", d: meta.window_start.slice(2) + " → " + meta.window_end.slice(2) },
     ];
-    // 紧凑指标带：只占一条窄带，视觉重量让给主图
-    const kp = U.el("div", "mbar");
+    const kp = U.el("div", "kpis four");
     kpis.forEach((k) => {
-      const el = U.el("div", "m " + (k.cls || ""));
-      el.innerHTML = "<span class='ml'>" + k.t + "</span>" +
-        "<span class='mv num'>" + k.v + (k.u ? "<i>" + k.u + "</i>" : "") + "</span>" +
-        "<span class='md'>" + k.d + "</span>";
+      const el = U.el("div", "kpi compact " + (k.cls || ""));
+      el.innerHTML = "<span class='t'>" + k.t + "</span>" +
+        "<div class='v num'>" + k.v + (k.u ? "<span class='u'>" + k.u + "</span>" : "") + "</div>" +
+        "<div class='d'>" + k.d + "</div>";
       el.title = k.t + " · " + k.d;
       kp.appendChild(el);
     });
@@ -41,7 +37,7 @@
 
     /* ---------- 全省拟合/预测 ---------- */
     const c1 = U.card(main, "山西省 · 全省拟合与预测",
-      "训练段为拟合，验证/测试段为样本外预测（逐城市建模后求和）", [
+      "训练段拟合，验证/测试段为样本外预测", [
         { label: U.icon("expand"), title: "放大", fn: () => openBig() },
         { label: "对数", title: "对数坐标：早年小波次与近年大峰同时可读（仅显示变换，悬停数值不变）", on: false,
           fn: (e) => { logY = !logY; e.target.classList.toggle("on", logY); chart.o.logY = logY; chart.draw(); } },
@@ -77,19 +73,14 @@
     }
 
     /* ---------- 11 市小多图 ---------- */
-    const c2 = U.card(main, "11 市拟合与预测", "点击进入城市剖析 · 低病例城市 nRMSE 天然偏高，请结合 PCC/R² 看", []);
-    const grid = U.el("div");
-    grid.style.display = "grid";
-    grid.style.gridTemplateColumns = "repeat(auto-fill,minmax(216px,1fr))";
-    grid.style.gap = "8px";
+    const c2 = U.card(main, "11 市拟合与预测", "点击进入城市剖析；低病例城市 nRMSE 天然偏高，需结合 PCC/R² 看", []);
+    const grid = U.el("div", "mini-grid");
     c2.bd.appendChild(grid);
     D.cities.forEach((city, ci) => {
       const cell = U.el("div", "citycell");
-      cell.style.cssText = "border:1px solid var(--line);border-radius:8px;padding:5px 6px 2px;cursor:pointer;background:#fff";
-      const head = U.el("div");
-      head.style.cssText = "display:flex;align-items:baseline;gap:6px;font-size:11.5px";
+      const head = U.el("div", "cell-head");
       const cm = (mt.per_city || []).find((z) => z.city === city + "市") || (mt.per_city || []).find((z) => z.city === city) || {};
-      head.innerHTML = "<b>" + city + "</b><span style='color:#9A9288;font-size:10px'>nRMSE " + U.pct(cm.nrmse, 1) + "</span>";
+      head.innerHTML = "<b>" + city + "</b><span class='cm'>nRMSE " + U.pct(cm.nrmse, 1) + "</span>";
       cell.appendChild(head);
       const cbox = U.el("div"); cbox.style.height = "76px";
       cell.appendChild(cbox);
@@ -121,9 +112,9 @@
       fmt: (v) => U.fmt(v, 2), color: "#C2185B", height: Math.max(120, r0list.length * 19),
       onClick: (d) => { window.WMEG.go("city", { city: d.k }); }
     });
-    const r0note = U.el("div", "tiny", "R<sub>0</sub> = 流行季内「7 日平滑 R<sub>t</sub>」再做 14 日平均后的峰值（Cori 估计，峰值传播强度上界）；全省 R<sub>0</sub>=" + U.fmt(D.r0.prov, 2) + "（各季中位数）");
-    r0note.style.marginTop = "4px";
-    r1.bd.appendChild(r0note);
+    const r0fold = U.el("details", "fold");
+    r0fold.innerHTML = "<summary>口径说明</summary><div class='fold-body'><div class='tiny'>R<sub>0</sub> = 流行季内「7 日平滑 R<sub>t</sub>」再做 14 日平均后的峰值（Cori 估计，峰值传播强度上界）；全省 R<sub>0</sub>=" + U.fmt(D.r0.prov, 2) + "（各季中位数）</div></div>";
+    r1.bd.appendChild(r0fold);
 
     const r2 = U.card(rail, "有效再生数 Rt", "全省 7 日平滑 · 红色虚线 R=1");
     const r2box = U.el("div"); r2box.style.height = "150px";

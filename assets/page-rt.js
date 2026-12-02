@@ -3,7 +3,7 @@
   const U = new Proxy({}, { get: (_, k) => window.APP.U[k] });
   window.WMEG.register("rt", function (main, rail, ctx) {
     const D = ctx.D;
-    const c1 = U.card(main, "全省有效再生数 Rt", "对逐日发病曲线做 Cori(2013) 滑窗估计，串行间隔 Γ(2.9,1.3)，7 日平滑", [
+    const c1 = U.card(main, "全省有效再生数 Rt", "Cori(2013) 滑窗估计，串行间隔 Γ(2.9,1.3)，7 日平滑", [
       { label: U.icon("expand"), title: "放大", fn: () => openBig() },
     ]);
     c1.bd.innerHTML = CH.legend([{ label: "模型预测反演 Rt", color: "#8E44C7" },
@@ -36,7 +36,7 @@
     const sum = (hi, lo, cls) => "<span class='sum" + (cls ? " " + cls : "") + "'><span class='hi'>" + hi +
       "</span><span class='sig'>Σ</span><span class='lo'>" + lo + "</span></span>";
     const WIN = it("t′") + " = " + it("t") + " − " + it("τ") + " + 1";
-    const cF = U.card(main, "再生数的计算公式", "Cori et al. (2013) 滑动窗口估计 · 分子是窗口内新发病例，分母是窗口内的感染压力");
+    const cF = U.card(main, "再生数的计算公式", "分子为窗口内新发病例，分母为窗口内感染压力");
     cF.bd.innerHTML =
       "<div class='fxwrap'>" +
         "<div class='fx' role='img' aria-label='Rt 等于窗口内日发病数之和，除以窗口内期望感染压力之和'>" +
@@ -66,16 +66,13 @@
       "</div>";
 
     const c2 = U.card(main, "11 市 Rt", "点选城市查看详情");
-    const grid = U.el("div");
-    grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px";
+    const grid = U.el("div", "mini-grid");
     c2.bd.appendChild(grid);
     D.cities.forEach((city, ci) => {
       const cell = U.el("div", "citycell");
-      cell.style.cssText = "border:1px solid var(--line);border-radius:8px;padding:5px 6px 2px;cursor:pointer";
-      const hd = U.el("div");
+      const hd = U.el("div", "cell-head");
       const r0v = (D.r0.city.find((z) => z.city === city) || {}).r0;
-      hd.style.cssText = "display:flex;justify-content:space-between;font-size:11.5px";
-      hd.innerHTML = "<b>" + city + "</b><span style='color:#C2185B'>R₀ " + U.fmt(r0v, 2) + "</span>";
+      hd.innerHTML = "<b>" + city + "</b><span class='cm' style='color:#C2185B'>R₀ " + U.fmt(r0v, 2) + "</span>";
       cell.appendChild(hd);
       const cb = U.el("div"); cb.style.height = "68px";
       cell.appendChild(cb);
@@ -128,13 +125,15 @@
     }, 20);
 
     const r3 = U.card(rail, "口径说明", "");
-    r3.bd.appendChild(U.el("div", "tiny",
+    const r3fold = U.el("details", "fold");
+    r3fold.innerHTML = "<summary>展开口径与局限</summary><div class='fold-body'><div class='tiny'>" +
       "Rt 采用 Cori et al. (2013) 的滑动窗口估计式，完整公式见主区「再生数的计算公式」卡片；" +
       "串行间隔 w 取 Γ(2.9, 1.3)（均值 2.9 天），τ=7 天，再做 7 日平滑。" +
       "<br><br>「模型 Rt」= 对模型预测的逐日曲线做同一估计；「实测 Rt」= 对实测曲线做同一估计，二者用同一把尺子，可逐日对照。" +
       "<br><br>R0 取「流行季（7 月→次年 6 月）内 7 日平滑 Rt 再做 14 日平均后的峰值」（压掉尖峰、保留波浪强度），是峰值传播强度的上界估计，不是 t=0 时刻的严格 R0；报告量为 7 日平滑序列，增长段 Rt 会被平滑系统性压低，故宜作下界理解。" +
       "<br><br><b>小样本提示：</b>窗口分母（期望感染压力）小于 3 例的日期直接留空，不给出 Rt；城市卡片纵轴固定在 0–4，个别尖峰被截断，用于看趋势而非逐日精确值。" +
       "<br><br><b>为何不用 β/γ：</b>机理头的 β 只是权重 0.1 的辅助分支，其尺度未与「每人每天传染数」对齐；" +
-      "实测 β/γ 与观测反演 Rt 的逐日相关系数 ≈ 0，直接当 Rt 会误导，故弃用。"));
+      "实测 β/γ 与观测反演 Rt 的逐日相关系数 ≈ 0，直接当 Rt 会误导，故弃用。</div></div>";
+    r3.bd.appendChild(r3fold);
   });
 })();
