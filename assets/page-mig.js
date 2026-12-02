@@ -90,7 +90,7 @@
         const d = (z.nrmse !== null && base.nrmse) ? ((z.nrmse - base.nrmse) / base.nrmse) : null;
         html += "<tr><td><b>" + z.arm + "</b></td><td>" + z.graph + "</td><td>" + U.pct(z.nrmse, 1) +
           "</td><td>" + U.fmt(z.r2, 3) + "</td><td>" + U.fmt(z.pcc, 3) + "</td><td style='color:" +
-          (d === null ? "#8496A6" : d < 0 ? "#2B8A3E" : "#C2410C") + ";font-weight:700'>" +
+          (d === null ? "#9A9288" : d < 0 ? "#2B8A3E" : "#C2410C") + ";font-weight:700'>" +
           (d === null ? "基准" : (d > 0 ? "+" : "") + (d * 100).toFixed(1) + "%") + "</td></tr>";
       });
       html += "</tbody></table>";

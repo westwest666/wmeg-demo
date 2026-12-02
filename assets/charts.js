@@ -383,7 +383,7 @@
         el("line", { x1: x0, x2: x1, y1: y, y2: y, stroke: hl.color || "#C2185B",
           "stroke-width": hl.width || 1, "stroke-dasharray": hl.dash || "4 4", opacity: hl.opacity || .7 }, this.gOver);
         if (hl.label) el("text", { x: x1 - 4, y: y - 4, "text-anchor": "end", fill: hl.color || "#C2185B",
-          "font-size": 9.5 }, this.gOver).textContent = hl.label;
+          "font-size": 10.5 }, this.gOver).textContent = hl.label;
       });
       // ---- 线 ----
       this.clip.setAttribute("x", x0); this.clip.setAttribute("y", y0 - 4);
@@ -600,8 +600,8 @@
       const le = Math.max(1, o.labelEvery | 0);
       o.cols.forEach((c, j) => {
         if (j % le) return;
-        el("text", { x: lw + gw * j + gw / 2, y: H - 5, "text-anchor": "middle", "font-size": 9.5,
-          fill: "#8496A6" }, this.svg).textContent = c;
+        el("text", { x: lw + gw * j + gw / 2, y: H - 5, "text-anchor": "middle", "font-size": 10.5,
+          fill: "#9A9288" }, this.svg).textContent = c;
       });
       this._tipI = this._tipJ = null;     // 重画后格子提示内容作废
     }
@@ -690,9 +690,9 @@
       const Y = (v) => H - pb - (v - 0) / mx * (H - pt - pb);
       for (let k = 0; k <= 4; k++) {
         const v = mx * k / 4;
-        el("line", { x1: pl, x2: W - pr, y1: Y(v), y2: Y(v), stroke: "#EDF2F6" }, this.svg);
-        el("text", { x: pl - 5, y: Y(v) + 3.4, "text-anchor": "end", "font-size": 9.5, fill: "#8496A6" }, this.svg).textContent = fmt(v, 1);
-        el("text", { x: X(v), y: H - (o.xLabel ? 20 : 8), "text-anchor": "middle", "font-size": 9.5, fill: "#8496A6" }, this.svg).textContent = fmt(v, 1);
+        el("line", { x1: pl, x2: W - pr, y1: Y(v), y2: Y(v), stroke: "#F0ECE6" }, this.svg);
+        el("text", { x: pl - 5, y: Y(v) + 3.4, "text-anchor": "end", "font-size": 10.5, fill: "#9A9288" }, this.svg).textContent = fmt(v, 1);
+        el("text", { x: X(v), y: H - (o.xLabel ? 20 : 8), "text-anchor": "middle", "font-size": 10.5, fill: "#9A9288" }, this.svg).textContent = fmt(v, 1);
       }
       if (o.showLine) el("line", { x1: X(0), y1: Y(0), x2: X(mx), y2: Y(mx), stroke: "#C9D6E2",
         "stroke-dasharray": "4 4" }, this.svg);
@@ -702,8 +702,8 @@
         el("circle", { cx: X(a), cy: Y(b), r: o.r, fill: o.color, opacity: o.opacity }, this.svg);
       }
       // 轴标题独立放在刻度下方居中，避免与第一个刻度（0.0）叠在一起
-      el("text", { x: (pl + W - pr) / 2, y: H - 5, "text-anchor": "middle", "font-size": 9.5, fill: "#8496A6" }, this.svg).textContent = o.xLabel;
-      el("text", { x: W - pr, y: pt - 2, "text-anchor": "end", "font-size": 9.5, fill: "#8496A6" }, this.svg).textContent = o.yLabel;
+      el("text", { x: (pl + W - pr) / 2, y: H - 5, "text-anchor": "middle", "font-size": 10.5, fill: "#9A9288" }, this.svg).textContent = o.xLabel;
+      el("text", { x: W - pr, y: pt - 2, "text-anchor": "end", "font-size": 10.5, fill: "#9A9288" }, this.svg).textContent = o.yLabel;
     }
   }
 

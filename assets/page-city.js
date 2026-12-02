@@ -223,7 +223,7 @@
         svg.appendChild(r);
       });
       const xlab = U.el("div");
-      xlab.style.cssText = "display:flex;justify-content:space-between;font-size:9.5px;color:#8496A6;margin-top:3px";
+      xlab.style.cssText = "display:flex;justify-content:space-between;font-size:10.5px;color:#9A9288;margin-top:3px";
       xlab.innerHTML = "<span>" + (keys[0] || "") + "</span><span>" + (keys[Math.floor(keys.length / 2)] || "") + "</span><span>" + (keys[keys.length - 1] || "") + "</span>";
       host.appendChild(svg);
       host.appendChild(xlab);
@@ -319,7 +319,7 @@
       [["y", "实测"], ["f", "WMEG 预测"], ["m", "机理分支"]].forEach(([k, lab]) => {
         const row = U.el("div", "row");
         row.style.cssText = "display:flex;align-items:center;gap:8px;padding:6px 14px;cursor:pointer;font-size:12px;color:var(--tx2)";
-        row.innerHTML = "<span class='tick' style='width:10px;height:10px;border:1px solid #8496A6;border-radius:50%;display:inline-block'></span>" + lab;
+        row.innerHTML = "<span class='tick' style='width:10px;height:10px;border:1px solid #9A9288;border-radius:50%;display:inline-block'></span>" + lab;
         row.classList.toggle("on", seriesOn[k]);
         row.onclick = () => { seriesOn[k] = !seriesOn[k]; row.classList.toggle("on", seriesOn[k]); chart.setData(D.dates, buildSeries()); };
         cw.appendChild(row);

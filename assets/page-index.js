@@ -89,7 +89,7 @@
       const head = U.el("div");
       head.style.cssText = "display:flex;align-items:baseline;gap:6px;font-size:11.5px";
       const cm = (mt.per_city || []).find((z) => z.city === city + "市") || (mt.per_city || []).find((z) => z.city === city) || {};
-      head.innerHTML = "<b>" + city + "</b><span style='color:#8496A6;font-size:10px'>nRMSE " + U.pct(cm.nrmse, 1) + "</span>";
+      head.innerHTML = "<b>" + city + "</b><span style='color:#9A9288;font-size:10px'>nRMSE " + U.pct(cm.nrmse, 1) + "</span>";
       cell.appendChild(head);
       const cbox = U.el("div"); cbox.style.height = "76px";
       cell.appendChild(cbox);

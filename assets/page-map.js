@@ -236,7 +236,7 @@
           row("当日" + MET[metric] + "排名", rank ? rank + " / 11" : "—") +
           row("R0", U.fmt(r0, 2)) +
           q1Chips() +
-          "<div style='color:#8496A6;margin-top:3px'>点击进入城市剖析</div>", "map");
+          "<div style='color:#9A9288;margin-top:3px'>点击进入城市剖析</div>", "map");
       }
       tip.style.opacity = 1;
       CH.placeTip(tip, ev.clientX, ev.clientY);
@@ -345,7 +345,7 @@
     });
     wrap.appendChild(tools);
     const compass = U.el("div");
-    compass.style.cssText = "position:absolute;top:10px;right:14px;text-align:center;color:#8496A6;font-size:12px;font-weight:800;line-height:1.15;pointer-events:none";
+    compass.style.cssText = "position:absolute;top:10px;right:14px;text-align:center;color:#9A9288;font-size:12px;font-weight:800;line-height:1.15;pointer-events:none";
     compass.innerHTML = "▲<br>N";
     wrap.appendChild(compass);
     const scalebar = U.el("div", "scalebar", "");
@@ -506,8 +506,8 @@
               const vt = extVal("t", day, ci), vh = extVal("h", day, ci), vr = extVal("r", day, ci);
               const txts = ["T" + sgn(vt, 1), " H" + sgn(vh, 1), " R" + (vr === null ? "—" : U.fmt(vr, 0))];
               const cols = deep ? ["#FFE1B8", "#D8F9F8", "#CFE4FF"] :
-                [vt === null ? "#8496A6" : vt > 0 ? "#B4232A" : "#1D4ED8",
-                  vh === null ? "#8496A6" : vh > 0 ? "#0E7C86" : "#B45309", "#1D4ED8"];
+                [vt === null ? "#9A9288" : vt > 0 ? "#B4232A" : "#1D4ED8",
+                  vh === null ? "#9A9288" : vh > 0 ? "#0E7C86" : "#B45309", "#1D4ED8"];
               for (let i2 = 0; i2 < 3; i2++) {
                 if (sp[i2].textContent !== txts[i2]) sp[i2].textContent = txts[i2];
                 setA(sp[i2], "fill", cols[i2]);
@@ -572,7 +572,7 @@
       c3.bd.appendChild(kv3);
       const chipBox = U.el("div"); chipBox.innerHTML = q1Chips(); c3.bd.appendChild(chipBox);
       const note3 = U.el("div");
-      note3.style.cssText = "font-size:10.5px;color:#8496A6;margin-top:6px;line-height:1.5";
+      note3.style.cssText = "font-size:10.5px;color:#9A9288;margin-top:6px;line-height:1.5";
       note3.textContent = "面板回归 n=" + (EXT ? EXT.q1_n : 0) + " · R²=" + (EXT ? EXT.q1_r2 : 0) +
         "；距平=对同期气候态。↓=抑制起升、↑=促进起升。";
       c3.bd.appendChild(note3);
@@ -664,8 +664,8 @@
         const info = U.el("div", "miniinfo");
         const seq = (k === "r" || k === "pred");
         const ramp = k === "pred" ? RAMP_P : k === "r" ? RAMP_R : k === "t" ? RAMP_T : RAMP_H;
-        info.innerHTML = "<div style='font-weight:800;font-size:11.5px;color:#7C2D12'>" + TIT[k][0] +
-          " <span style='color:#8496A6;font-weight:600'>" + TIT[k][1] + "</span></div>" +
+        info.innerHTML = "<div style='font-weight:800;font-size:11.5px;color:#201D1A'>" + TIT[k][0] +
+          " <span style='color:#9A9288;font-weight:600'>" + TIT[k][1] + "</span></div>" +
           "<div class='kv'><span>全省均值</span><span></span></div>" +
           "<div class='kv'><span>最高城市</span><span></span></div>" +
           "<div style='height:7px;border-radius:4px;margin-top:4px;background:linear-gradient(90deg," +
@@ -674,7 +674,7 @@
             const pos = (k === "pred") ? (Math.expm1(t * Math.log1p(Math.max(1, MXE.pred))) / Math.max(1, MXE.pred)) : t;
             return "rgb(" + s.join(",") + ") " + (pos * 100).toFixed(1) + "%";
           }).join(",") + ")'></div>" +
-          "<div style='display:flex;justify-content:space-between;color:#8496A6;font-size:9.5px;line-height:1.2'><span>" +
+          "<div style='display:flex;justify-content:space-between;color:#9A9288;font-size:10.5px;line-height:1.2'><span>" +
           (seq ? "0" : "−" + U.fmt(MXE[k], 1)) + "</span><span>" + (seq ? "" : "0") + "</span><span>" +
           (seq ? "" : "+") + U.fmt(MXE[k], k === "pred" ? 0 : 1) + "</span></div>";
         row.appendChild(info); sideL.appendChild(row);
@@ -684,7 +684,7 @@
       });
       const tc = U.el("div");
       tc.style.cssText = "background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px";
-      tc.innerHTML = "<div style='font-weight:800;font-size:12px;color:#7C2D12;margin-bottom:6px'>11 城 · 当日三要素</div>";
+      tc.innerHTML = "<div style='font-weight:800;font-size:12px;color:#201D1A;margin-bottom:6px'>11 城 · 当日三要素</div>";
       const tb = document.createElement("table"); tb.className = "mtable";
       tb.innerHTML = "<thead><tr><th style='text-align:left'>城市</th><th>T °C</th><th>H g/m³</th><th>雨 mm</th></tr></thead>";
       const tbody = document.createElement("tbody");
@@ -697,14 +697,14 @@
       });
       tb.appendChild(tbody); tc.appendChild(tb);
       const hint = U.el("div");
-      hint.style.cssText = "font-size:10.5px;color:#8496A6;margin-top:6px;line-height:1.5";
+      hint.style.cssText = "font-size:10.5px;color:#9A9288;margin-top:6px;line-height:1.5";
       hint.textContent = "点击行选中城市；T/H 为对同期气候态距平，雨为当日实况。";
       tc.appendChild(hint); sideR.appendChild(tc);
       const rc = U.el("div");
       rc.style.cssText = "background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px";
-      rc.innerHTML = "<div style='font-weight:800;font-size:12px;color:#7C2D12;margin-bottom:6px'>当日起升风险 TOP3</div>" +
+      rc.innerHTML = "<div style='font-weight:800;font-size:12px;color:#201D1A;margin-bottom:6px'>当日起升风险 TOP3</div>" +
         [0, 1, 2].map(() => "<div class='kv'><span></span><span></span></div>").join("") +
-        "<div style='font-size:10.5px;color:#8496A6;margin-top:6px;line-height:1.5'>融合分=z(近7日强度/季阈值)+0.25·z(源加权迁徙份额)；仅作空间风险参考。</div>";
+        "<div style='font-size:10.5px;color:#9A9288;margin-top:6px;line-height:1.5'>融合分=z(近7日强度/季阈值)+0.25·z(源加权迁徙份额)；仅作空间风险参考。</div>";
       sideR.appendChild(rc);
       riskRows = Array.from(rc.querySelectorAll(".kv")).map((d) => [d.querySelector("span:first-child"), d.querySelector("span:last-child")]);
     }
@@ -728,8 +728,8 @@
         const cells = tableRows[c]; if (!cells) return;
         const vt = extVal("t", day, ci), vh = extVal("h", day, ci), vr = extVal("r", day, ci);
         const st = [sgn(vt, 1), sgn(vh, 1), vr === null ? "—" : U.fmt(vr, 1)];
-        const col = [vt === null ? "#8496A6" : vt > 0 ? "#B4232A" : "#1D4ED8",
-          vh === null ? "#8496A6" : vh > 0 ? "#0E7C86" : "#B45309", "#1D4ED8"];
+        const col = [vt === null ? "#9A9288" : vt > 0 ? "#B4232A" : "#1D4ED8",
+          vh === null ? "#9A9288" : vh > 0 ? "#0E7C86" : "#B45309", "#1D4ED8"];
         for (let i = 0; i < 3; i++) {
           if (cells[i].textContent !== st[i]) cells[i].textContent = st[i];
           cells[i].style.color = col[i]; cells[i].style.fontWeight = "700"; cells[i].style.textAlign = "right";
