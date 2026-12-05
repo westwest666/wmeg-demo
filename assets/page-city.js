@@ -93,6 +93,7 @@
       chart = new CH.LineChart(box, {
         dates: D.dates, series: buildSeries(), splitRanges: WMEG.splitRanges(D), brush: true, zoom: true,
         padding: [12, 46, 26, 44], xTickN: 10, y2: true, y2Format: (v) => U.fmt(v, 0), y2color: "#94A3B8",
+        yTailClip: 60,
         onSelect: (a, b) => { view = { a, b }; syncRangeLabel(); if (typeof setActive === "function") setActive(null); }
       });
       chart.setRange(view.a, view.b);
@@ -164,7 +165,7 @@
       bd.insertBefore(info, d);
       setTimeout(() => {
         const ch = new CH.LineChart(d, { dates: D.dates, series: buildSeries(), splitRanges: WMEG.splitRanges(D),
-          brush: true, zoom: true, xTickN: 16, logY: logY, onSelect: (a, b) => {
+          brush: true, zoom: true, xTickN: 16, logY: logY, yTailClip: 60, onSelect: (a, b) => {
             const s2 = stats(yArr().slice(a, b + 1), fArr().slice(a, b + 1));
             info.innerHTML = "区间 " + D.dates[a] + " → " + D.dates[b] + " · RMSE " + U.fmt(s2.rmse, 2) +
               " · MAE " + U.fmt(s2.mae, 2) + " · nRMSE " + U.pct(s2.nrmse, 1) + " · PCC " + U.fmt(s2.pcc, 3);

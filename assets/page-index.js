@@ -20,8 +20,8 @@
         const b = (mt.baseline || {});
         const sk = b.skill, skp = (b.province || {}).skill;
         return { t: "相对基线", v: (sk === null || sk === undefined) ? "—" : (sk > 0 ? "+" : "") + (sk * 100).toFixed(1) + "%",
-          d: "省级 " + ((skp === null || skp === undefined) ? "—" : (skp > 0 ? "+" : "") + (skp * 100).toFixed(1) + "%") + " · 同口径多步",
-          cls: (sk > 0 ? "ok" : "warn") };
+          d: "省级 " + ((skp === null || skp === undefined) ? "—" : (skp > 0 ? "+" : "") + (skp * 100).toFixed(1) + "%"),
+          tip: "同口径多步预测", cls: (sk > 0 ? "ok" : "warn") };
       })(),
     ];
     const kp = U.el("div", "kpis four");
@@ -30,7 +30,7 @@
       el.innerHTML = "<span class='t'>" + k.t + "</span>" +
         "<div class='v num'>" + k.v + (k.u ? "<span class='u'>" + k.u + "</span>" : "") + "</div>" +
         "<div class='d'>" + k.d + "</div>";
-      el.title = k.t + " · " + k.d;
+      el.title = k.t + " · " + k.d + (k.tip ? " · " + k.tip : "");
       kp.appendChild(el);
     });
     main.appendChild(kp);
@@ -64,12 +64,12 @@
       return s;
     }
     const chart = new CH.LineChart(box, { dates: D.dates, series: series(), splitRanges: splitRanges(D),
-      brush: true, zoom: true, y2: true, y2Format: (v) => U.fmt(v, 0), y2color: "#94A3B8" });
+      brush: true, zoom: true, y2: true, y2Format: (v) => U.fmt(v, 0), y2color: "#94A3B8", yTailClip: 60 });
     function openBig() {
       const bd = U.modal("山西省 · 全省拟合与预测", () => {});
       const d = U.el("div"); d.style.flex = "1"; d.style.minHeight = "0";
       bd.appendChild(d);
-      setTimeout(() => new CH.LineChart(d, { dates: D.dates, series: series(), splitRanges: splitRanges(D), brush: true, zoom: true, xTickN: 14, logY: logY }), 30);
+      setTimeout(() => new CH.LineChart(d, { dates: D.dates, series: series(), splitRanges: splitRanges(D), brush: true, zoom: true, xTickN: 14, logY: logY, yTailClip: 60 }), 30);
     }
 
     /* ---------- 11 市小多图 ---------- */
@@ -86,7 +86,7 @@
       cell.appendChild(cbox);
       const y = D.series.y.map((r) => r[ci]), f = D.series.f.map((r) => r[ci]);
       setTimeout(() => new CH.LineChart(cbox, {
-        dates: D.dates, minimal: true, showX: false, padding: [4, 34, 4, 30],
+        dates: D.dates, minimal: true, showX: false, padding: [4, 34, 4, 30], yTailClip: 60,
         series: [{ label: "实测", color: "#1F2A36", width: 1.2, data: y, showTip: true },
                  { label: "预测", color: "#E8590C", width: 1.4, data: f }],
         splitRanges: splitRanges(D), yFormat: (v) => CH.fmt(v, 0)
@@ -97,7 +97,7 @@
     function openCity(city, y, f) {
       const bd = U.modal(city + "市 · 拟合与预测", () => {});
       const d = U.el("div"); d.style.flex = "1"; bd.appendChild(d);
-      setTimeout(() => new CH.LineChart(d, { dates: D.dates, splitRanges: splitRanges(D),
+      setTimeout(() => new CH.LineChart(d, { dates: D.dates, splitRanges: splitRanges(D), yTailClip: 60,
         series: [{ label: "实测", color: "#1F2A36", width: 1.8, dots: 40, dotR: 1.9, dotFill: "#1F2A36", dotW: 0, data: y },
           { label: "预测", color: "#E8590C", width: 2.2, area: true, areaOpacity: .08, dots: 40, dotR: 2.3, dotW: 1.6, data: f }] }), 30);
     }

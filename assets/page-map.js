@@ -561,7 +561,7 @@
       c1.bd.appendChild(btn);
       const cbox = U.el("div"); cbox.style.height = "88px";
       c1.bd.appendChild(cbox);
-      miniChart = new CH.LineChart(cbox, { dates: D.dates, minimal: true, showX: false,
+      miniChart = new CH.LineChart(cbox, { dates: D.dates, minimal: true, showX: false, yTailClip: 60,
         padding: [4, 30, 4, 26], series: [{ label: "实测", color: "#1F2A36", width: 1.2, data: [] },
           { label: "预测", color: "#E8590C", width: 1.4, data: [] }], yFormat: (v) => CH.fmt(v, 0) });
 
@@ -669,8 +669,8 @@
         const ramp = k === "pred" ? RAMP_P : k === "r" ? RAMP_R : k === "t" ? RAMP_T : RAMP_H;
         info.innerHTML = "<div style='font-weight:800;font-size:11.5px;color:#201D1A'>" + TIT[k][0] +
           " <span style='color:#9A9288;font-weight:600'>" + TIT[k][1] + "</span></div>" +
-          "<div class='kv'><span>全省均值</span><span></span></div>" +
-          "<div class='kv'><span>最高城市</span><span></span></div>" +
+          "<div class='kv'><span>均值</span><span></span></div>" +
+          "<div class='kv'><span>最高</span><span></span></div>" +
           "<div style='height:7px;border-radius:4px;margin-top:4px;background:linear-gradient(90deg," +
           ramp.map((s, i, a) => {
             const t = i / (a.length - 1);
@@ -715,6 +715,14 @@
       const syncDrawer = () => { if (mqNarrow.matches) drawerR.removeAttribute("open"); else drawerR.setAttribute("open", ""); };
       if (mqNarrow.addEventListener) mqNarrow.addEventListener("change", syncDrawer);
       syncDrawer();
+      // 窄屏下四小图横排：右侧渐隐提示还有内容，滚到底自动消失（配合 CSS .mapside.hasmore）
+      const syncMore = () => {
+        const more = sideL.scrollWidth - sideL.clientWidth - sideL.scrollLeft > 6;
+        if (sideL.classList.contains("hasmore") !== more) sideL.classList.toggle("hasmore", more);
+      };
+      sideL.addEventListener("scroll", syncMore, { passive: true });
+      window.addEventListener("resize", syncMore);
+      setTimeout(syncMore, 80);
     }
     function updatePanels() {
       if (!EXT) return;

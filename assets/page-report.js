@@ -7,12 +7,22 @@
   const f3 = (v) => (v === null || v === undefined || !isFinite(v)) ? "—" : Number(v).toFixed(3);
   const pct = (v) => (v === null || v === undefined || !isFinite(v)) ? "—" : (v > 0 ? "+" : "") + Number(v).toFixed(1) + "%";
   const md = (d) => String(d || "").slice(5);
-  function spark(vals, w, h, color) {
+  function spark(vals, w, h, color, fluid) {
     const mx = Math.max.apply(null, vals.concat([1e-9]));
     const n = vals.length;
     const pts = vals.map((v, i) => [(i / Math.max(1, n - 1)) * (w - 6) + 3, h - 4 - (v / mx) * (h - 10)]);
     const line = pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
     let im = 0; vals.forEach((v, i) => { if (v > vals[im]) im = i; });
+    // fluid：宽度跟随表格列（横向拉伸不变形），峰值改用竖线标记；否则保持定宽圆点
+    if (fluid) {
+      const px = pts[im][0].toFixed(1);
+      return "<svg viewBox='0 0 " + w + " " + h + "' preserveAspectRatio='none' style='width:100%;height:" + h +
+        "px;display:block'>" +
+        "<polyline points='" + line + "' fill='none' stroke='" + color + "' stroke-width='1.6' stroke-linejoin='round' " +
+        "vector-effect='non-scaling-stroke'/>" +
+        "<line x1='" + px + "' x2='" + px + "' y1='2' y2='" + (h - 2) + "' stroke='" + color +
+        "' stroke-width='1' opacity='.45' vector-effect='non-scaling-stroke'/></svg>";
+    }
     return "<svg viewBox='0 0 " + w + " " + h + "' style='width:" + w + "px;height:" + h + "px;display:block'>" +
       "<polyline points='" + line + "' fill='none' stroke='" + color + "' stroke-width='1.6' stroke-linejoin='round'/>" +
       "<circle cx='" + pts[im][0].toFixed(1) + "' cy='" + pts[im][1].toFixed(1) + "' r='2.2' fill='" + color + "'/></svg>";
@@ -89,8 +99,8 @@
     c0.bd.appendChild(pfold);
     /* 分城市表 */
     const c1 = U.card(main, "分城市 · 未来 12 天", "按 12 天合计降序；环比＝未来 7 天 vs 最近 7 天实测");
-    const t = U.el("table", "t compact");
-    t.innerHTML = "<colgroup><col style='width:20%'><col style='width:12%'><col style='width:12%'><col style='width:15%'><col style='width:13%'><col style='width:16%'><col style='width:12%'></colgroup>" +
+    const t = U.el("table", "t compact rpt");
+    t.innerHTML = "<colgroup><col style='width:16%'><col style='width:13%'><col style='width:13%'><col style='width:14%'><col style='width:14%'><col style='width:18%'><col style='width:12%'></colgroup>" +
       "<thead><tr><th style='text-align:left'>城市</th><th>近7天</th><th>7天</th><th>12天</th><th>环比</th><th style='text-align:left'>趋势</th><th>峰值日</th></tr></thead>";
     const bd = U.el("tbody");
     R.cities.slice().sort((a, b) => b.sum12 - a.sum12).forEach((c) => {
@@ -101,7 +111,7 @@
       const vLast = f1(c.last7_obs), v7 = f1(c.sum7), v12 = f1(c.sum12), vg = pct(g), vpk = md(pk.d);
       tr.innerHTML = "<td style='font-weight:700'>" + c.name + "</td><td class='r' title='" + vLast + "'>" + vLast + "</td><td class='r' title='" + v7 + "'>" + v7 +
         "</td><td class='r' style='font-weight:800' title='" + v12 + "'>" + v12 + "</td><td class='r' style='color:" + gc + ";font-weight:700' title='" + vg + "'>" + vg +
-        "</td><td>" + spark(c.daily.map((x) => x.p), 72, 26, "#C2410C") + "</td><td class='r'>" + vpk + "</td>";
+        "</td><td>" + spark(c.daily.map((x) => x.p), 120, 26, "#C2410C", true) + "</td><td class='r'>" + vpk + "</td>";
       bd.appendChild(tr);
     });
     t.appendChild(bd); c1.bd.appendChild(t);

@@ -165,7 +165,8 @@
         yMin: null, yMax: null, y2: null, y2Min: null, y2Max: null, y2Format: (v) => fmt(v, 2),
         padding: [12, 54, 26, 46], showX: true, brush: true, zoom: true,
         splitRanges: [], bands: [], markers: [], hlines: [], tooltip: null,
-        xTickN: 8, minimal: false, onSelect: null, area: false, legend: false, xFormat: null
+        xTickN: 8, minimal: false, onSelect: null, area: false, legend: false, xFormat: null,
+        yTailClip: null   // 尾部忽略天数：窗口末端未完结波次不参与纵轴定标（见 _draw）
       }, opts || {});
       this.a = 0; this.b = Math.max(0, this.o.dates.length - 1);
       this.host.classList.add("chart");
@@ -287,16 +288,63 @@
       const span = Math.max(1, b - a);
       const X = (i) => x0 + (i - a) / span * (x1 - x0);
       // y 值域
-      let vmin = Infinity, vmax = -Infinity;
+      let vmin = Infinity, vmax = -Infinity, imax = a, tot = 0;
       o.series.forEach((s) => {
         if (s.axis === 2) return;
         for (let i = a; i <= b; i++) {
           const v = s.data[i];
           if (v === null || v === undefined || !isFinite(v)) continue;
-          if (v < vmin) vmin = v; if (v > vmax) vmax = v;
+          tot++;
+          if (v < vmin) vmin = v; if (v > vmax) { vmax = v; imax = i; }
         }
       });
       if (!isFinite(vmin)) { vmin = 0; vmax = 1; }
+      // 稳健纵轴：窗口末端的未完结波次常比历史完整波次高 2–6 倍，直接取极值会把多年
+      // 常规波动压成贴底一条线。默认按「完整波次峰值 × 1.15」定标，超出部分截顶并在
+      // 图上标注峰值；被截点占当前视窗比例过高（用户已缩放到尾部）时自动恢复全量程。
+      let clip = null;
+      if (o.yTailClip && o.yMax === null && !o.logY) {
+        const cut = o.dates.length - o.yTailClip;
+        let ref = -Infinity;
+        o.series.forEach((s) => {
+          if (s.axis === 2) return;
+          for (let i = 0; i < cut; i++) {
+            const v = s.data[i];
+            if (v === null || v === undefined || !isFinite(v)) continue;
+            if (v > ref) ref = v;
+          }
+        });
+        if (isFinite(ref) && ref > 0) {
+          const lim = ref * 1.15;
+          if (vmax > lim * 1.35) {
+            let ov = 0;
+            o.series.forEach((s) => {
+              if (s.axis === 2) return;
+              for (let i = a; i <= b; i++) {
+                const v = s.data[i];
+                if (v === null || v === undefined || !isFinite(v)) continue;
+                if (v > lim) ov++;
+              }
+            });
+            if (ov / Math.max(1, tot) < 0.25) {
+              // 逐系列记下被截掉的峰值，标注里分开写（实测 3970 / 预测 4887），避免只报一个数误导
+              const peaks = [];
+              o.series.forEach((s) => {
+                if (s.axis === 2) return;
+                let m = -Infinity;
+                for (let i = a; i <= b; i++) {
+                  const v = s.data[i];
+                  if (v === null || v === undefined || !isFinite(v)) continue;
+                  if (v > m) m = v;
+                }
+                if (isFinite(m) && m > lim) peaks.push({ label: s.label, v: m });
+              });
+              clip = { lim: lim, raw: vmax, idx: imax, peaks: peaks };
+              vmax = lim;
+            }
+          }
+        }
+      }
       if (o.yMin !== null) vmin = o.yMin;
       if (o.yMax !== null) vmax = o.yMax;
       if (vmax === vmin) { vmax = vmin + 1; }
@@ -385,6 +433,19 @@
         if (hl.label) el("text", { x: x1 - 4, y: y - 4, "text-anchor": "end", fill: hl.color || "#C2185B",
           "font-size": 10.5 }, this.gOver).textContent = hl.label;
       });
+      // ---- 截顶标注：峰值位置打三角，大图再给一行文字说明 ----
+      if (clip) {
+        const cx = Math.max(x0 + 6, Math.min(x1 - 6, X(clip.idx)));
+        el("path", { d: "M" + (cx - 4.5).toFixed(1) + "," + (y0 + 8) + "L" + (cx + 4.5).toFixed(1) + "," + (y0 + 8) +
+          "L" + cx.toFixed(1) + "," + (y0 + 1.5) + "Z", fill: "#C2185B", opacity: .9, "pointer-events": "none" }, this.gOver);
+        if (!o.minimal) {
+          const pk = (clip.peaks || []).filter((z) => z.label)
+            .map((z) => z.label + " " + o.yFormat(z.v)).join(" / ");
+          el("text", { x: x0 + 6, y: y0 + 13, "text-anchor": "start", fill: "#C2185B", "font-size": 10.5,
+            "pointer-events": "none" }, this.gOver).textContent =
+            "▲ 末端波次未完结 · " + (pk || ("峰值 " + o.yFormat(clip.raw))) + " 已截顶（点「对数」看全貌）";
+        }
+      }
       // ---- 线 ----
       this.clip.setAttribute("x", x0); this.clip.setAttribute("y", y0 - 4);
       this.clip.setAttribute("width", x1 - x0); this.clip.setAttribute("height", y1 - y0 + 8);
@@ -445,8 +506,12 @@
         if (v === null || v === undefined || !isFinite(v)) return;
         const c = pool[k];
         if (c) {
+          // 截顶模式下峰值会落在绘图区外，圆点夹到绘图区内，数值仍由提示框给出真实值
+          const dd = this._d;
+          let cy = s.axis === 2 ? dd.Y2(v) : this._Y(v);
+          if (cy < dd.y0) cy = dd.y0; else if (cy > dd.y1) cy = dd.y1;
           c.setAttribute("cx", x);
-          c.setAttribute("cy", s.axis === 2 ? this._d.Y2(v) : this._Y(v));
+          c.setAttribute("cy", cy);
           c.setAttribute("stroke", s.color);
           c.setAttribute("opacity", 1);
         }
@@ -588,11 +653,11 @@
             height: Math.max(1, gh - 2), rx: o.cellRadius, fill: c, "data-i": i, "data-j": j }, this.svg);
           r.style.cursor = o.onClick ? "pointer" : "default";
           const txt = (v == null) ? "" : String(o.fmt(v));
-          const fits = gw > (txt.length * 5.6 + 6) && gh > 15;
+          const fits = gw > (txt.length * 6.2 + 6) && gh > 17;
           if (fits) {
             const dark = t > 0.55;
             el("text", { x: lw + gw * j + gw / 2, y: 2 + gh * i + gh / 2 + 3.2, "text-anchor": "middle",
-              "font-size": Math.min(10, Math.max(7.5, gh * 0.44)), fill: dark ? "#fff" : "#3E5468",
+              "font-size": Math.min(11, Math.max(9, gh * 0.46)), fill: dark ? "#fff" : "#3E5468",
               "pointer-events": "none" }, this.svg).textContent = txt;
           }
         }
