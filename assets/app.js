@@ -6,11 +6,14 @@
 (function (global) {
   window.addEventListener("error", function (e) {
     if (String(e.message || "").indexOf("ResizeObserver loop") >= 0) { e.preventDefault(); return; }
+    console.error("[WMEG] 脚本错误:", e.message, (e.filename || "") + ":" + (e.lineno || 0), e.error);
     var el = document.createElement("div");
     el.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:999;max-width:70vw;padding:10px 14px;" +
-      "background:#FFF1EE;border:1px solid #F5B5A8;border-radius:8px;color:#A21B0F;" +
+      "background:#FFF1EE;border:1px solid #F5B5A8;border-radius:8px;color:#A21B0F;cursor:pointer;" +
       "font:12px/1.6 monospace;box-shadow:0 6px 20px rgba(0,0,0,.12);white-space:pre-wrap";
-    el.textContent = "脚本错误: " + (e.message || "") + " @ " + (e.filename || "").split("/").pop() + ":" + (e.lineno || 0);
+    el.textContent = "脚本错误: " + (e.message || "") + " @ " + (e.filename || "").split("/").pop() + ":" +
+      (e.lineno || 0) + "\n（点击关闭；堆栈见浏览器控制台）";
+    el.onclick = function () { if (el.parentNode) el.parentNode.removeChild(el); };
     document.body.appendChild(el);
   });
   const BASE = window.WMEG_DATA;
@@ -60,7 +63,7 @@
       const tw = U.el("div", "tools");
       (tools || []).forEach((t) => {
         const b = U.el("button", "ico" + (t.on ? " on" : ""), t.label);
-        if (t.title) b.title = t.title;
+        if (t.title) { b.title = t.title; b.setAttribute("aria-label", t.title); }
         if (t.fn) b.onclick = t.fn;
         tw.appendChild(b);
       });
@@ -91,18 +94,41 @@
       let m = document.querySelector(".modal");
       if (!m) {
         m = U.el("div", "modal");
+        m.setAttribute("role", "dialog");
+        m.setAttribute("aria-modal", "true");
         m.innerHTML = "<div class='box'><div class='bhd'><h3></h3><div style='margin-left:auto;display:flex;gap:8px'><button class='btn sm' data-close>关闭</button></div></div><div class='bbd'></div></div>";
         document.body.appendChild(m);
         // 关闭即销毁弹窗内的图表：否则每次「放大」都会多留一个实例（含 SVG 子树与 window 监听）
         const body0 = m.querySelector(".bbd");
-        const close = () => { m.classList.remove("on"); Chart.teardownIn(body0); };
+        const close = () => {
+          if (!m.classList.contains("on")) return;
+          m.classList.remove("on");
+          Chart.teardownIn(body0);
+          if (m._prev && m._prev.focus) { try { m._prev.focus(); } catch (e) { /* 忽略 */ } }
+        };
+        m._close = close;
         m.addEventListener("click", (e) => { if (e.target === m || e.target.hasAttribute("data-close")) close(); });
+        // Esc 关闭 + Tab 焦点陷阱（键盘用户不会把焦点漏到弹窗背后）
+        document.addEventListener("keydown", (e) => {
+          if (!m.classList.contains("on")) return;
+          if (e.key === "Escape") { e.preventDefault(); close(); return; }
+          if (e.key !== "Tab") return;
+          const f = Array.from(m.querySelectorAll("button,[href],input,select,textarea,[tabindex]:not([tabindex='-1'])"))
+            .filter((x) => !x.disabled && x.offsetParent !== null);
+          if (!f.length) return;
+          const first = f[0], last = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        });
       }
+      m._prev = document.activeElement;
       m.querySelector("h3").textContent = title;
       const bd = m.querySelector(".bbd");
       Chart.teardownIn(bd);     // 上一次关闭后 30ms 内才建好的图表在这里兜底销毁
       bd.innerHTML = "";
       m.classList.add("on");
+      const cbtn = m.querySelector("[data-close]");
+      if (cbtn) { try { cbtn.focus(); } catch (e) { /* 忽略 */ } }
       return bd;
     },
     download(name, text, mime) {
@@ -209,12 +235,14 @@
       "<aside class='side'>" +
       "<div class='navlist' id='navlist'></div>" +
       "<div id='consoleWrap'></div>" +
-      "<div class='tail'><button class='collapse' id='collapseBtn' title='收起/展开侧栏'>‹</button>" +
-      "<span class='ver' id='verTxt'>v7 · SPA · 按 1-9/0 切页</span></div>" +
+      "<div class='tail'><button class='collapse' id='collapseBtn' title='收起/展开侧栏' aria-label='收起或展开侧栏'>‹</button>" +
+      "<span class='ver' id='verTxt'>v10 · SPA · 数字键 1-9/0 切页</span></div>" +
       "</aside>" +
       "<section class='page' id='page'><div class='main' id='main'></div><div class='rail' id='rail'></div></section>" +
-      "</div>";
+      "</div>" +
+      "<nav class='bnav' id='bnav' aria-label='主导航'></nav>";
     const nav = document.getElementById("navlist");
+    const bnav = document.getElementById("bnav");
     PAGES.forEach((p, pi) => {
       const a = U.el("a", "nav");
       a.id = "nav_" + p.id;
@@ -229,6 +257,19 @@
         go(p.id);
       });
       nav.appendChild(a);
+      if (bnav) {
+        const b = U.el("a", "bitem");
+        b.id = "bnav_" + p.id;
+        b.href = "#/" + p.id;
+        b.setAttribute("aria-label", p.label);
+        b.innerHTML = iconPath(p.icon) + "<span class='bl'>" + p.label.slice(0, 4) + "</span>";
+        b.addEventListener("click", (ev) => {
+          if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+          ev.preventDefault();
+          go(p.id);
+        });
+        bnav.appendChild(b);
+      }
     });
     const sel = document.getElementById("runSel");
     const runs = (STORE.base.runs || []).slice();
@@ -303,8 +344,11 @@
       document.body.style.overflow = "";   // 地图全屏状态下切页时恢复滚动
       main.scrollTop = 0; rail.scrollTop = 0;
       PAGES.forEach((p) => {
+        const on = p.id === vid;
         const a = document.getElementById("nav_" + p.id);
-        if (a) a.classList.toggle("on", p.id === vid);
+        if (a) { a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+        const b = document.getElementById("bnav_" + p.id);
+        if (b) { b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
       });
       const pname = document.getElementById("pageName");
       const sub = document.getElementById("pagesub");
@@ -319,10 +363,13 @@
         try {
           fn(main, rail, { console: cw, U, STORE, D: STORE.run, params: params, view: vid });
         } catch (err) {
+          console.error("[WMEG] 视图渲染失败:", err);
+          const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
           const box = document.createElement("div");
           box.className = "card pad";
-          box.innerHTML = "<h3 style='color:#A21B0F;margin:0 0 6px'>该视图渲染失败</h3><pre style='white-space:pre-wrap;font-size:11px;color:#A21B0F'>" +
-            (err && err.stack ? err.stack : String(err)) + "</pre>";
+          box.innerHTML = "<h3 style='color:#A21B0F;margin:0 0 6px'>该视图渲染失败</h3>" +
+            "<p style='font-size:12px;color:#5B6B7B;margin:0'>" + esc((err && err.message) || err) + "</p>" +
+            "<p style='font-size:11px;color:#9A9288;margin:6px 0 0'>详细堆栈已写入浏览器控制台。</p>";
           main.appendChild(box);
         }
       }
@@ -361,7 +408,7 @@
     }
     renderShell();
     route();
-    // 数字键 1-8 切换视图；输入控件聚焦或弹窗打开时不劫持按键
+    // 数字键 1-9 / 0（0 = 第 10 页）切换视图；输入控件聚焦或弹窗打开时不劫持按键
     document.addEventListener("keydown", (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       const t = (e.target && e.target.tagName) || "";

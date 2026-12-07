@@ -31,7 +31,7 @@ assets/
   page-*.js         各视图渲染函数，WMEG.register(id, fn) 注册
   data.js           ★ 当前轮次数据快照（site_build.py 生成）
 runs/<id>/data.js   其他已训练区间的快照（区间下拉用）
-data/latest.json    同一份数据的纯 JSON
+data/latest.json    同一份数据的纯 JSON（供外部 API / 二次开发读取；前端不请求该文件，勿当作页面依赖）
 ```
 
 ## 重要

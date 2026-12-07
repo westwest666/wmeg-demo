@@ -92,6 +92,8 @@
         "</td><td>" + U.fmt(s.r2, 3) + "</td></tr>";
     });
     const bs = (mt.baseline || {});
+    const bf = (mt.baseline_flat || {});
+    const ov = (mt.overall || {});
     if (bs.nrmse !== undefined && bs.nrmse !== null) {
       h1 += "<tr style='background:#F7FAFC'><td>持续基线</td><td>" + (bs.n || "—") + "</td><td>" +
         U.fmt(bs.rmse, 2) + "</td><td>" + U.pct(bs.nrmse, 1) + "</td><td>" + U.fmt(bs.pcc, 3) +
@@ -101,8 +103,14 @@
     t1.innerHTML = h1;
     if (bs.skill !== undefined && bs.skill !== null) {
       const ndfold = U.el("details", "fold");
-      ndfold.innerHTML = "<summary>基线口径</summary><div class='fold-body'><div class='tiny'>同口径持续性基线 = h=1..12 的 y(t−h) 等权平均，与模型逐日曲线的聚合方式一致。" +
-        "相对基线误差下降：全市 <b>" + U.pct(bs.skill, 1) + "</b> · 省级 <b>" + U.pct((bs.province || {}).skill, 1) + "</b></div></div>";
+      ndfold.innerHTML = "<summary>基线口径（与论文口径的差异）</summary><div class='fold-body'><div class='tiny'>" +
+        "<b>本站基线</b>＝h=1..12 的 y(t−h) 等权平均，与本站逐日曲线（12 个步长预测的等权平均）同口径。" +
+        "相对该基线的误差下降：全市 <b>" + U.pct(bs.skill, 1) + "</b> · 省级 <b>" + U.pct((bs.province || {}).skill, 1) + "</b>。" +
+        (bf.rmse ? "<br><b>论文口径基线</b>＝y(t_last) 恒定外推（逐日取 y(t−1)），本轮次 RMSE " + U.fmt(bf.rmse, 2) +
+          "，明显低于模型逐日曲线的 " + U.fmt(ov.rmse, 2) + "。两者<b>不可直接比较</b>：前者只用到提前 1 天的信息，" +
+          "后者是 1–12 步预测的等权平均；论文另按「城市 × 步长」单元评估，与本站的池化城市-日口径也不同。" +
+          "因此本站不把论文基线列为对照行——论文结论（原始模型劣于持续性 1.82%、校准后低 5.18%）与本站数字并不矛盾。" : "") +
+        "</div></div>";
       t1.appendChild(ndfold);
     }
     r1.bd.appendChild(t1);
@@ -128,5 +136,28 @@
       ["峰值命中率（±7d）", U.pct(pk.peak_hit_rate, 1)],
       ["峰值幅度比", U.fmt(pk.peak_ratio_mean, 3)],
     ].map((kv) => "<div class='kv'><span>" + kv[0] + "</span><span>" + kv[1] + "</span></div>").join("")));
+
+    /* 与结题论文口径的对照：两套口径并列，避免被当成自相矛盾 */
+    const c4 = U.card(main, "与结题论文口径的对照", "两套口径不可直接比较，此处只并列各自数字");
+    const m2 = D.meta;
+    const cmp = [
+      ["数据区间", "2015-01-07 → 2019-12-31", m2.window_start + " → " + m2.window_end],
+      ["随机种子", "15 个种子集成", "seed " + m2.seeds + (String(m2.seeds).indexOf(",") < 0 ? "（单种子）" : "（集成）")],
+      ["评估口径", "132 个「城市 × 步长」单元等权 RMSE", "池化城市-日 RMSE"],
+      ["持续性基线", "y(t_last) 恒定外推 = 2.1225", "同口径滞后平均 = " + (bs.rmse != null ? U.fmt(bs.rmse, 2) : "—")],
+      ["模型", "原始 2.1611；校准 α=0.25 后 2.0125", "RMSE " + U.fmt(ov.rmse, 2) + " · nRMSE " + U.pct(ov.nrmse, 1)],
+      ["结论", "原始模型劣于持续性 1.82%；校准后低 5.18%",
+        "相对同口径基线误差低 " + (bs.skill != null ? U.pct(bs.skill, 1) : "—") +
+        "（省级 " + ((bs.province || {}).skill != null ? U.pct(bs.province.skill, 1) : "—") + "）"]
+    ];
+    const tbC = U.el("table", "t compact");
+    tbC.innerHTML = "<thead><tr><th style='text-align:left'>项</th><th style='text-align:left'>结题论文（2015–2019）</th>" +
+      "<th style='text-align:left'>本站当前轮次</th></tr></thead><tbody>" +
+      cmp.map((r) => "<tr><td style='font-weight:700'>" + r[0] + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td></tr>").join("") +
+      "</tbody></table>";
+    c4.bd.appendChild(tbC);
+    c4.bd.appendChild(U.el("div", "tiny",
+      "论文数字来自 2015–2019 区间、15 种子集成与 132 单元口径；本站默认轮次为 2020–2025 单种子、池化城市-日口径。" +
+      "论文的块自助区间（校准 − 持续性 [−0.185, −0.043]，块长 15/30/60/90 均不含 0）只在该口径下成立。"));
   });
 })();

@@ -1,5 +1,5 @@
 /* ===========================================================
-   WMEG-Net 演示站点 · 样式 v8「纸感 atlas」
+   WMEG-Net 演示站点 · 样式 v10「纸感 atlas」
    设计取向：单一暖纸底 + 单一青 accent；细发丝线代替阴影与重边框；
    字号分级收敛（10.5 / 11.5 / 12 / 13 / 17 / 22）；留白分组代替框中框。
    参考：dashboard 极简主义（减边框/减装饰色/减网格线）、留白即分组、
@@ -114,8 +114,43 @@ button{font-family:inherit}
 @media (max-width:1460px){#chipSplit{display:none}}
 @media (max-width:1360px){:root{--rail-w:300px;--side-w:192px}#chipUpd{display:none}}
 @media (max-width:1240px){:root{--rail-w:280px}#runSel{max-width:160px}.brand small{display:none}}
-@media (max-width:1120px){.page{grid-template-columns:minmax(0,1fr)}.rail{display:none}}
+@media (max-width:1120px){
+  /* 右栏不再整块隐藏：改为下方可滚动面板，保留口径/结论/局限等内容 */
+  .page{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .rail{max-height:40vh;border-top:1px solid var(--line);padding-top:12px}
+}
 @media (max-width:980px){.viewtitle{display:none}.brand span.brandtext{display:none}}
+
+/* ---------- 移动端（≤720px）：文档流滚动 + 底部导航 ---------- */
+.bnav{display:none}
+@media (max-width:720px){
+  html,body{height:auto;min-height:100%}
+  body{overflow:auto}
+  #app{height:auto;display:block}
+  .top{position:sticky;top:0;height:var(--top-h);padding:0 10px;gap:8px}
+  .vdiv,.brand small,#chipSplit,#chipUpd{display:none}
+  #runSel{max-width:120px}
+  .shell{display:block;min-height:0}
+  .shell.mini{grid-template-columns:none}
+  .side{display:none}
+  .page{display:block;padding:var(--pad);padding-bottom:76px;overflow:visible}
+  .page.norail{grid-template-columns:none}
+  .main,.rail{display:block;overflow:visible;max-height:none;border-top:0;padding-top:0}
+  .main > *{margin-bottom:var(--gap)}
+  .rail{margin-top:var(--gap)}
+  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;
+    border-top:1px solid var(--line);padding:4px 6px;gap:2px;overflow-x:auto;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .bnav::-webkit-scrollbar{display:none}
+  .bnav .bitem{flex:1 0 62px;display:flex;flex-direction:column;align-items:center;gap:2px;
+    padding:5px 2px;border-radius:8px;color:var(--tx3);text-decoration:none;font-size:10px;line-height:1.2}
+  .bnav .bitem svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;
+    stroke-linecap:round;stroke-linejoin:round}
+  .bnav .bitem.on{color:var(--accent);background:var(--accent-soft)}
+  .bnav .bl{white-space:nowrap}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .modal .box{width:96vw;height:92vh}
+}
 
 /* ---------- 区间工具条（分段控件 + 日期） ---------- */
 .rangebar{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:6px 0 2px;min-width:0}

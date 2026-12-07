@@ -31,7 +31,8 @@
     const L = [];
     L.push("# WMEG-Net 预测报告 · 数据截止 " + R.meta.data_end);
     L.push("");
-    L.push("- 生成时间：" + R.meta.generated_at + "；预测原点：" + R.meta.origin_date + "；步长：" + R.meta.horizon + " 天");
+    L.push("- 生成时间：" + R.meta.generated_at + "；预测原点（数据截止）：" + R.meta.data_end +
+      "；起升打分原点：" + R.meta.origin_date + "；步长：" + R.meta.horizon + " 天");
     L.push("- 模型：" + R.meta.model_tag + "（γ=" + R.meta.gamma + "，seeds=" + R.meta.seeds + "，窗口=" + R.meta.window + " 天）");
     L.push("- 未来气象口径：" + R.meta.weather_mode + "；测试段内部精度 RMSE=" + f3(R.meta.kpi.rmse) + " / PCC=" + f3(R.meta.kpi.pcc) + "（供复核，非本次预测置信度）");
     L.push("");
@@ -73,12 +74,27 @@
     const M = R.meta;
     /* 工具条（并入统一卡片解剖：标题 + 副标题一行 + 右侧操作） */
     const cT = U.card(main, "预测报告 · 未来 " + M.horizon + " 天",
-      "数据截止 " + M.data_end + " · 原点 " + M.origin_date + " · 生成 " + M.generated_at + " · " + M.model_tag + "（γ=" + M.gamma + "）");
+      "预测原点 " + M.data_end + "（数据截止）· 起升打分原点 " + M.origin_date + " · 生成 " + M.generated_at + " · " + M.model_tag + "（γ=" + M.gamma + "）");
     const bPrint = U.el("button", "btn sm", "打印 / 存 PDF");
     bPrint.onclick = () => window.print();
     const bMd = U.el("button", "btn sm", "下载 Markdown");
     bMd.onclick = () => U.download("预测报告_" + M.data_end + ".md", toMarkdown(R), "text/markdown;charset=utf-8");
     cT.tools.appendChild(bPrint); cT.tools.appendChild(bMd);
+    /* 数据时效：数据截止距今超过 30 天给出提示（避免把历史预测当成当前预测） */
+    (function () {
+      const d0 = new Date(M.data_end + "T00:00:00");
+      if (isNaN(d0.getTime())) return;
+      const days = Math.round((Date.now() - d0.getTime()) / 86400000);
+      if (!isFinite(days) || days < 0) return;
+      const warn = days > 30;
+      const n = U.el("div", "tiny");
+      n.style.cssText = "margin:-2px 0 10px;padding:6px 10px;border-radius:6px;font-size:11.5px;line-height:1.6;" +
+        (warn ? "background:#FDF3E7;color:#8A4B08;border:1px solid #F0D9BC"
+              : "background:#F2F7F8;color:#5B6B7B;border:1px solid #E1ECEE");
+      n.textContent = "数据截止 " + M.data_end + "，距今 " + days + " 天" +
+        (warn ? "；已超过 30 天，本页前向预测与回验结果仅供历史参考。" : "。");
+      main.appendChild(n);
+    })();
     /* 全省概览 */
     const c0 = U.card(main, "全省概览 · 前向预测", "未来气象为气候态回填，迁徙先验为静态均值份额，无标签外推");
     const st = U.el("div", "kpis");
