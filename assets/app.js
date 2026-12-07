@@ -262,7 +262,7 @@
         b.id = "bnav_" + p.id;
         b.href = "#/" + p.id;
         b.setAttribute("aria-label", p.label);
-        b.innerHTML = iconPath(p.icon) + "<span class='bl'>" + p.label.slice(0, 4) + "</span>";
+        b.innerHTML = iconPath(p.icon) + "<span class='bl'>" + p.label + "</span>";
         b.addEventListener("click", (ev) => {
           if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
           ev.preventDefault();
