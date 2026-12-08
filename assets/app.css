@@ -1,14 +1,16 @@
 /* ===========================================================
-   WMEG-Net 演示站点 · 样式 v10「纸感 atlas」
+   WMEG-Net 演示站点 · 样式 v11「纸感 atlas」
    设计取向：单一暖纸底 + 单一青 accent；细发丝线代替阴影与重边框；
    字号分级收敛（10.5 / 11.5 / 12 / 13 / 17 / 22）；留白分组代替框中框。
+   v11 变化：主区卡片与右栏卡片分层（主区白底细线、右栏无框静默）、
+   正文 14px、弱文字对比度提升、侧栏按论证顺序分组、每页顶部加结论条。
    参考：dashboard 极简主义（减边框/减装饰色/减网格线）、留白即分组、
    表格数字 tabular-nums 左对齐扫读。
    =========================================================== */
 :root{
-  --bg:#F6F4F1; --panel:#FFFFFF; --panel2:#F1EEE9; --panel3:#FAF8F5;
+  --bg:#F1EEE8; --panel:#FFFFFF; --panel2:#EFEBE4; --panel3:#FAF8F5;
   --line:#E7E2DA; --line2:#D6CFC5;
-  --tx:#201D1A; --tx2:#5B554D; --tx3:#9A9288;
+  --tx:#201D1A; --tx2:#554F47; --tx3:#8A8279;
   --accent:#0E7C86; --accent2:#12A3AE; --accent-soft:#E4F1F0;
   --obs:#201D1A; --pred:#0E7C86; --direct:#2F7FC1; --mech:#E8590C;
   --rt:#7C3AED; --r0:#C2185B; --flow:#2F7FC1;
@@ -17,12 +19,15 @@
   --side-w:212px; --side-w-min:60px; --rail-w:clamp(300px,20vw,356px); --top-h:52px;
   /* 间距模数：8px 基数，只留 8/12/16/24 档 */
   --pad:16px; --gap:16px; --card-x:16px; --card-y:14px;
-  --r:12px; --r-sm:10px; --shadow:none;
+  --r:12px; --r-sm:10px;
+  /* 主区卡片给一层极轻的浮起，右栏保持静默：靠"有影子/没影子"区分主次，而不是靠更多边框 */
+  --shadow:0 1px 2px rgba(32,29,26,.04), 0 10px 28px -18px rgba(32,29,26,.22);
+  --shadow-rail:none;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--tx);
-  font:13.5px/1.6 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Segoe UI",sans-serif;
+  font:14px/1.6 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Segoe UI",sans-serif;
   -webkit-font-smoothing:antialiased;overflow:hidden}
 .num{font-variant-numeric:tabular-nums}
 button{font-family:inherit}
@@ -30,7 +35,10 @@ button{font-family:inherit}
 /* ---------- 顶栏 ---------- */
 #app{height:100%;display:grid;grid-template-rows:var(--top-h) 1fr}
 .top{display:flex;align-items:center;gap:12px;padding:0 18px;min-width:0;overflow:hidden;
-  background:#fff;border-bottom:1px solid var(--line);position:relative;z-index:20}
+  background-color:#fff;border-bottom:1px solid var(--line);position:relative;z-index:20}
+/* 顶栏底边：一条从 accent 渐隐的细线，替代整条灰线，给页面一个明确的起点 */
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;
+  background:linear-gradient(90deg,var(--accent) 0%,#12A3AE 22%,rgba(18,163,174,.18) 60%,transparent 100%)}
 .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:.01em;
   white-space:nowrap;flex:0 0 auto}
 .brand svg{display:block;border-radius:8px}
@@ -64,15 +72,20 @@ button{font-family:inherit}
 .side .navlist{padding:10px 10px 2px;display:flex;flex-direction:column;gap:2px;flex:0 0 auto}
 #consoleWrap{overflow-y:auto;overflow-x:hidden;min-height:0;flex:1 1 auto}
 .side .tail{flex:0 0 auto}
-.nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--tx2);
+.nav{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;color:var(--tx2);
   text-decoration:none;font-size:12.5px;white-space:nowrap;position:relative;transition:background .12s,color .12s}
 .nav svg{width:17px;height:17px;flex:0 0 17px;stroke:currentColor;fill:none;stroke-width:1.7;
   stroke-linecap:round;stroke-linejoin:round}
 .nav:hover{background:var(--panel3);color:var(--tx)}
-.nav.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
-.nav.on::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:2px;border-radius:0 2px 2px 0;background:var(--accent)}
+.nav.on{background:var(--accent-soft);color:#0B5E66;font-weight:700}
+.nav.on::before{content:"";position:absolute;left:-10px;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
 .nav .lbl{overflow:hidden;text-overflow:ellipsis}
 .nav .kbd{margin-left:auto;font-size:10.5px;color:var(--tx3);opacity:.7}
+/* 侧栏分组小标题：把 10 个页面按"看结果→看机理→看模型→看结论"排成一条论证链 */
+.navgroup{margin:9px 10px 2px;padding-left:10px;font-size:10px;letter-spacing:.14em;
+  color:var(--tx3);font-weight:700;white-space:nowrap}
+.navlist .navgroup:first-child{margin-top:2px}
+.shell.mini .navgroup{display:none}
 .shell.mini .nav .lbl,.shell.mini .nav .kbd,.shell.mini .side h4,.shell.mini .console,.shell.mini .brandtext{display:none}
 .shell.mini .nav{justify-content:center;padding:9px 0}
 .side h4{margin:18px 16px 6px;font-size:11px;letter-spacing:.12em;color:var(--tx3);font-weight:700;text-transform:uppercase}
@@ -173,6 +186,34 @@ button{font-family:inherit}
 /* ---------- 卡片 ---------- */
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);
   display:flex;flex-direction:column;min-width:0;position:relative;overflow:hidden}
+/* 右栏是"边注"：去掉边框与浮起，只留白底，靠纸底色区分，主次一眼分明 */
+.rail > .card{border-color:transparent;box-shadow:var(--shadow-rail)}
+.rail > .card > .hd{padding-left:2px}
+/* 每页结论条：先说结论，再给证据 */
+.takeaway{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:var(--r-sm);
+  background:linear-gradient(90deg,#E7F3F4 0%,#F6FAFA 60%,#FFFFFF 100%);
+  border:1px solid #CDE5E9;flex:0 0 auto}
+.takeaway .tk{flex:0 0 auto;font-size:10.5px;font-weight:700;letter-spacing:.1em;color:#0B5E66;
+  background:#fff;border:1px solid #CDE5E9;border-radius:20px;padding:2px 9px;margin-top:1px;white-space:nowrap}
+.takeaway .tv{font-size:12.5px;line-height:1.65;color:#1D3B40;min-width:0}
+/* 命令面板（Ctrl/⌘ + K） */
+.pal{display:flex;flex-direction:column;gap:10px;min-height:0;flex:1}
+.pal-in{width:100%;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:14px;
+  font-family:inherit;color:var(--tx);outline:none;background:#fff}
+.pal-in:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.pal-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.pal-it{display:flex;align-items:baseline;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px}
+.pal-it .k{flex:0 0 auto;font-size:10.5px;font-weight:700;color:var(--tx3);letter-spacing:.08em;
+  border:1px solid var(--line);border-radius:20px;padding:1px 8px}
+.pal-it b{color:var(--tx);white-space:nowrap}
+.pal-it .s{color:var(--tx3);font-size:11.5px;margin-left:auto;text-align:right;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pal-it.on{background:var(--accent-soft)}
+.pal-it.on b{color:#0B5E66}
+.pal-empty{padding:20px;text-align:center;color:var(--tx3);font-size:12px}
+.pal-hint{font-size:11px;color:var(--tx3);text-align:center}
+.modal.pal-modal .box{width:min(560px,92vw);height:min(460px,82vh)}
+.modal.pal-modal .bbd{padding:14px 18px 16px}
 /* hd 两行解剖：第一行 标题 + 右侧工具；第二行 sub 结论（允许折 2 行，不再省略号截断） */
 .card>.hd{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:2px;
   padding:16px var(--card-x) 0;min-width:0}
@@ -196,10 +237,10 @@ button{font-family:inherit}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
 .kpis.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;
-  position:relative;overflow:hidden;min-width:0}
+  position:relative;overflow:hidden;min-width:0;box-shadow:var(--shadow)}
 .kpi .t{font-size:10.5px;color:var(--tx3);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kpi .v{font-size:22px;font-weight:700;line-height:1.15;margin-top:2px;font-variant-numeric:tabular-nums;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-size:24px;font-weight:700;line-height:1.15;margin-top:2px;font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
 .kpi.compact{padding:10px 12px}
 .kpi.compact .t{font-size:11px}
 .kpi.compact .v{font-size:20px}
