@@ -20,7 +20,7 @@
     const hold = U.el("div", "card pad", "<h3>传播预警 · 四问雏形</h3><p style='color:#5B6B7B;font-size:12px'>正在加载 analysis 结果…</p>");
     main.appendChild(hold);
     U.api("data/advisor_proto.json?v=20261127g").then(function (R) {
-      main.innerHTML = "";
+      if (hold.parentNode) hold.parentNode.removeChild(hold);   // 只摘掉占位卡，不能清空 main（顶部结论条会被一起抹掉）
       if (!R || R.ok === false || !R.q1) {
         main.appendChild(U.el("div", "card pad", "<h3>缺少结果</h3><p style='font-size:12px;color:#5B6B7B'>请先运行 python pipeline\\advisor_proto.py 生成 data/advisor_proto.json</p>"));
         return;
