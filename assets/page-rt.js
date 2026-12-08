@@ -9,7 +9,7 @@
     c1.bd.innerHTML = CH.legend([{ label: "模型预测反演 Rt", color: "#8E44C7" },
       { label: "实测反演 Rt（参照）", color: "#1F2A36", dash: true },
       { label: "R = 1", color: "#C2185B" }]);
-    const box = U.el("div"); box.style.height = "264px";
+    const box = U.el("div"); box.style.height = "clamp(264px,34vh,420px)";
     c1.bd.appendChild(box);
     let showObs = true;
     const ch = new CH.LineChart(box, {
