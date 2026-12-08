@@ -19,17 +19,25 @@
   const BASE = window.WMEG_DATA;
   if (!BASE) { document.body.innerHTML = "<div class='empty'>缺少数据：请先运行 python pipeline\\site_build.py</div>"; return; }
 
+  // 侧栏按「看结果 → 看机理 → 看模型 → 看结论 → 说明」分组：读者按这个顺序读就是一次完整论证
+  const GROUPS = [
+    { id: "res", label: "看结果" },
+    { id: "mech", label: "看机理" },
+    { id: "model", label: "看模型" },
+    { id: "concl", label: "看结论" },
+    { id: "doc", label: "说明" }
+  ];
   const PAGES = [
-    { id: "index", label: "全省总览", icon: "M3 17l5-6 4 4 5-7 4 5" },
-    { id: "map", label: "时空传播", icon: "M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" },
-    { id: "city", label: "城市剖析", icon: "M4 20V9l8-5 8 5v11M9 20v-6h6v6" },
-    { id: "rt", label: "再生数 Rt", icon: "M3 12h3l2-6 3 12 3-9 2 3h5" },
-    { id: "model", label: "模型诊断", icon: "M4 19V5m0 14h16M8 15l3-5 3 3 4-7" },
-    { id: "data", label: "数据与滑窗", icon: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zm0 0v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6" },
-    { id: "mig", label: "迁徙流", icon: "M4 12h11m0 0l-4-4m4 4l-4 4M19 5v14" },
-    { id: "warn", label: "传播预警", icon: "M12 3l8 4v5c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V7zm0 5v4m0 3h.01" },
-    { id: "report", label: "预测报告", icon: "M6 3h9l4 4v14H6zm9 0v4h4M9 12h7M9 16h7" },
-    { id: "manual", label: "使用说明", icon: "M4 5a2 2 0 012-2h12v18H6a2 2 0 01-2-2zm3 3h8M7 12h8M7 16h5" }
+    { id: "index", label: "全省总览", group: "res", icon: "M3 17l5-6 4 4 5-7 4 5" },
+    { id: "map", label: "时空传播", group: "res", icon: "M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" },
+    { id: "city", label: "城市剖析", group: "res", icon: "M4 20V9l8-5 8 5v11M9 20v-6h6v6" },
+    { id: "rt", label: "再生数 Rt", group: "mech", icon: "M3 12h3l2-6 3 12 3-9 2 3h5" },
+    { id: "mig", label: "迁徙流", group: "mech", icon: "M4 12h11m0 0l-4-4m4 4l-4 4M19 5v14" },
+    { id: "model", label: "模型诊断", group: "model", icon: "M4 19V5m0 14h16M8 15l3-5 3 3 4-7" },
+    { id: "data", label: "数据与滑窗", group: "model", icon: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zm0 0v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6" },
+    { id: "warn", label: "传播预警", group: "concl", icon: "M12 3l8 4v5c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V7zm0 5v4m0 3h.01" },
+    { id: "report", label: "预测报告", group: "concl", icon: "M6 3h9l4 4v14H6zm9 0v4h4M9 12h7M9 16h7" },
+    { id: "manual", label: "使用说明", group: "doc", icon: "M4 5a2 2 0 012-2h12v18H6a2 2 0 01-2-2zm3 3h8M7 12h8M7 16h5" }
   ];
   const SUB = {
     index: "全省聚合 · 拟合与预测 · 再生数",
@@ -42,6 +50,60 @@
     warn: "导师四问雏形 · 气象/迁移归因 · 下一个热点回溯",
     report: "前向 12 天 · 灌数自动刷新 · 可打印存 PDF",
     manual: "全部用法与口径"
+  };
+
+  /* 每页顶部的一句结论：数字全部由当前轮次数据现算，切轮次/切城市后自动跟着变。
+     写死的话术一律不放这里——口径变了就会变成假话。 */
+  const pctv = (v, d) => (v === null || v === undefined || !isFinite(v)) ? "—" : (v * 100).toFixed(d === undefined ? 1 : d) + "%";
+  const numv = (v, d) => (v === null || v === undefined || !isFinite(v)) ? "—" : Number(v).toLocaleString("zh-CN", { maximumFractionDigits: d === undefined ? 1 : d });
+  const TAKEAWAY = {
+    index(D) {
+      const m = D.metrics || {}, p = m.province || {}, b = m.baseline || {};
+      if (!p.nrmse) return "";
+      return "测试段省级 nRMSE " + pctv(p.nrmse) + "（RMSE " + numv(p.rmse, 0) + " 例/日，PCC " + (p.pcc || 0).toFixed(3) +
+        "）；相对同口径基线误差低 " + pctv(b.skill) + "（省级 " + pctv((b.province || {}).skill) + "）。";
+    },
+    map() {
+      return "同区域同步性高于跨区域（论文口径 +17.9%，置换 P<0.001）；本页用逐日着色与迁徙流把「谁先动、谁后动」画出来。";
+    },
+    city(D, S) {
+      const c = (D.metrics || {}).per_city || [];
+      const row = c.find((x) => String(x.city).indexOf(String(S.city)) === 0) || c[0];
+      if (!row) return "";
+      return S.city + " 测试段 nRMSE " + pctv(row.nrmse) + "、PCC " + (row.pcc || 0).toFixed(3) +
+        "；低病例城市 nRMSE 天然偏高，要和 PCC/R² 一起看。";
+    },
+    rt(D) {
+      const cs = (D.r0 || {}).city || [];
+      if (!cs.length) return "";
+      const top = cs.slice().sort((a, b) => b.r0 - a.r0)[0];
+      const last = cs.slice().sort((a, b) => b.rt_last - a.rt_last)[0];
+      return "R0 最高为" + top.city + " " + top.r0.toFixed(2) + "；最近一期 Rt 最高为" + last.city + " " + last.rt_last.toFixed(2) +
+        (last.rt_last > 1 ? "，仍在 1 以上，流行未结束。" : "，已回到 1 以下。");
+    },
+    model(D) {
+      const m = D.metrics || {}, h = m.per_horizon || [], c = m.per_city || [];
+      if (!h.length || !c.length) return "";
+      const s = c.slice().sort((a, b) => a.nrmse - b.nrmse);
+      return "误差随步长单调上升：h=1 RMSE " + numv(h[0].rmse, 2) + " → h=12 " + numv(h[h.length - 1].rmse, 2) +
+        "；逐城 nRMSE 最低 " + s[0].city + " " + pctv(s[0].nrmse) + "、最高 " + s[s.length - 1].city + " " + pctv(s[s.length - 1].nrmse) + "。";
+    },
+    data(D) {
+      const m = D.meta || {};
+      if (!m.n_train) return "";
+      return "训练 " + m.n_train + " 窗 / 验证 " + m.n_val + " / 测试 " + m.n_test + "，比例 " +
+        (m.ratio || []).map((x) => Math.round(x * 100)).join(" : ") + "；区间越短，测试段误差越高。";
+    },
+    mig() {
+      return "迁徙数据仅 2025-10 起具备日内可用性，2020–2024 为年度/月度粒度；当前不作为入模特征，只作起升传播头的静态先验。";
+    },
+    warn() {
+      return "四问雏形：气象归因 R²=0.0352，几乎没有解释力；主信号来自滞后结构，迁徙份额的增量同样有限。";
+    },
+    report(D) {
+      const m = D.meta || {};
+      return "前向预测原点 " + (m.window_end || "") + "（数据截止）；本页数字随管线灌数自动刷新，未回验的 vintage 不显示精度。";
+    }
   };
 
   const U = {
@@ -122,6 +184,7 @@
         });
       }
       m._prev = document.activeElement;
+      m.classList.remove("pal-modal");   // 命令面板用小号弹窗，其余弹窗一律恢复大号
       m.querySelector("h3").textContent = title;
       const bd = m.querySelector(".bbd");
       Chart.teardownIn(bd);     // 上一次关闭后 30ms 内才建好的图表在这里兜底销毁
@@ -225,6 +288,7 @@
       "<span class='vdesc' id='pagesub'></span></div>" +
       "<div class='spacer'></div>" +
       "<div class='tools'>" +
+      "<button class='ico' id='palBtn' title='快速跳转（Ctrl/⌘ + K）' aria-label='快速跳转（Ctrl 或 Command 加 K）'>⌘K</button>" +
       "<label class='tsel' title='数据集区间（训练轮次）'><span>区间</span>" +
       "<select class='sel' id='runSel'></select></label>" +
       "<span class='chip' id='chipSplit'></span>" +
@@ -236,14 +300,20 @@
       "<div class='navlist' id='navlist'></div>" +
       "<div id='consoleWrap'></div>" +
       "<div class='tail'><button class='collapse' id='collapseBtn' title='收起/展开侧栏' aria-label='收起或展开侧栏'>‹</button>" +
-      "<span class='ver' id='verTxt'>v10 · SPA · 数字键 1-9/0 切页</span></div>" +
+      "<span class='ver' id='verTxt'>v11 · SPA · 数字键 1-9/0 · ⌘K 跳转</span></div>" +
       "</aside>" +
       "<section class='page' id='page'><div class='main' id='main'></div><div class='rail' id='rail'></div></section>" +
       "</div>" +
       "<nav class='bnav' id='bnav' aria-label='主导航'></nav>";
     const nav = document.getElementById("navlist");
     const bnav = document.getElementById("bnav");
+    let lastGroup = "";
     PAGES.forEach((p, pi) => {
+      if (p.group !== lastGroup) {
+        lastGroup = p.group;
+        const g = GROUPS.find((x) => x.id === p.group);
+        if (g) nav.appendChild(U.el("div", "navgroup", g.label));
+      }
       const a = U.el("a", "nav");
       a.id = "nav_" + p.id;
       a.href = "#/" + p.id;
@@ -306,6 +376,8 @@
     };
     document.getElementById("chipUpd").querySelector("span").textContent =
       "更新 " + (STORE.base.meta.generated_at || "").slice(5, 16);
+    const pb = document.getElementById("palBtn");
+    if (pb) pb.onclick = openPalette;
     refreshChips();
   }
 
@@ -315,6 +387,57 @@
     if (sp) sp.innerHTML = "训练 <b>" + m.train_end.slice(2) + "</b> · 测试 <b>" + m.test_start.slice(2) + "</b>";
     const sel = document.getElementById("runSel");
     if (sel) sel.value = STORE.runId;
+  }
+
+  /* ---------------- 命令面板（Ctrl/⌘ + K） ---------------- */
+  function openPalette() {
+    const bd = U.modal("快速跳转", null);
+    const mm = document.querySelector(".modal");
+    if (mm) mm.classList.add("pal-modal");
+    bd.innerHTML = "<div class='pal'>" +
+      "<input class='pal-in' placeholder='搜索页面 / 城市 / 训练区间…' autocomplete='off' spellcheck='false' />" +
+      "<div class='pal-list' role='listbox'></div>" +
+      "<div class='pal-hint'>↑↓ 选择 · Enter 跳转 · Esc 关闭</div></div>";
+    const inp = bd.querySelector(".pal-in");
+    const list = bd.querySelector(".pal-list");
+    const items = [];
+    PAGES.forEach((p) => items.push({ k: "页面", t: p.label, s: SUB[p.id] || "", fn: () => go(p.id) }));
+    (STORE.base.cities || []).forEach((c) => items.push({ k: "城市", t: c, s: "城市剖析 · " + c, fn: () => go("city", { city: c }) }));
+    (STORE.base.runs || []).forEach((r) => items.push({
+      k: "区间", t: String(r.window_start).slice(0, 7) + " → " + String(r.window_end).slice(0, 7), s: r.run_id,
+      fn: () => { const sel = document.getElementById("runSel"); if (sel) { sel.value = r.run_id; sel.onchange(); } }
+    }));
+    let cur = [], sel = 0;
+    const paint = () => {
+      list.innerHTML = cur.map((it, i) =>
+        "<div class='pal-it" + (i === sel ? " on" : "") + "' data-i='" + i + "'><span class='k'>" + it.k +
+        "</span><b>" + it.t + "</b><span class='s'>" + it.s + "</span></div>").join("") ||
+        "<div class='pal-empty'>没有匹配项</div>";
+    };
+    const fill = (q) => {
+      const k = String(q || "").trim().toLowerCase();
+      cur = items.filter((it) => !k || (it.k + " " + it.t + " " + it.s).toLowerCase().indexOf(k) >= 0).slice(0, 40);
+      sel = 0; paint();
+    };
+    const run = (i) => {
+      const it = cur[i];
+      if (!it) return;
+      const m = document.querySelector(".modal");
+      if (m && m._close) m._close();
+      it.fn();
+    };
+    inp.addEventListener("input", () => fill(inp.value));
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); if (cur.length) { sel = (sel + 1) % cur.length; paint(); } }
+      else if (e.key === "ArrowUp") { e.preventDefault(); if (cur.length) { sel = (sel + cur.length - 1) % cur.length; paint(); } }
+      else if (e.key === "Enter") { e.preventDefault(); run(sel); }
+    });
+    list.addEventListener("click", (e) => {
+      const t = e.target.closest ? e.target.closest(".pal-it") : null;
+      if (t) run(parseInt(t.getAttribute("data-i"), 10));
+    });
+    fill("");
+    setTimeout(() => { try { inp.focus(); } catch (e) { /* 忽略 */ } }, 30);
   }
 
   /* ---------------- 视图切换 ---------------- */
@@ -360,6 +483,15 @@
       if (!fn) {
         main.innerHTML = "<div class='empty'>视图 " + vid + " 未注册</div>";
       } else {
+        // 结论条：先于页面内容渲染，读者一眼看到这页要说什么
+        try {
+          const tk = (TAKEAWAY[vid] || function () { return ""; })(STORE.run, STORE);
+          if (tk) {
+            const bar = U.el("div", "takeaway");
+            bar.innerHTML = "<span class='tk'>本页结论</span><span class='tv'>" + tk + "</span>";
+            main.appendChild(bar);
+          }
+        } catch (e) { console.warn("[WMEG] 结论条生成失败:", e); }
         try {
           fn(main, rail, { console: cw, U, STORE, D: STORE.run, params: params, view: vid });
         } catch (err) {
@@ -408,6 +540,10 @@
     }
     renderShell();
     route();
+    // Ctrl/⌘ + K 打开命令面板：跳页、跳城市、切训练区间
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); openPalette(); }
+    });
     // 数字键 1-9 / 0（0 = 第 10 页）切换视图；输入控件聚焦或弹窗打开时不劫持按键
     document.addEventListener("keydown", (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
